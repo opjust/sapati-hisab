@@ -1834,6 +1834,7 @@ const LEDGER_BOOK_RECORDS = [
             syncLocTriplet();
         }
 
+        const ndig = v => String(v).replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c));
         function renderLocLevels(p, w, g) {
             const all = getAllLocations();
             const pS = document.getElementById('loc-palika'), wS = document.getElementById('loc-ward'), gS = document.getElementById('loc-gau');
@@ -1844,10 +1845,14 @@ const LEDGER_BOOK_RECORDS = [
             };
             const palikas = [...new Set(all.map(l => l.municipality))];
             fill(pS, palikas.map(x => [x, x]), '-- पालिका छान्नुहोस् --', p);
-            const wards = [...new Set(all.filter(l => l.municipality === pS.value).map(l => String(l.ward)))]
-                .sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0));
+            const wardSet = new Set(all.filter(l => l.municipality === pS.value).map(l => ndig(l.ward)));
+            if (pS.value) {
+                const total = pS.value.includes('डिलासैनी') ? 7 : 15;
+                for (let i = 1; i <= total; i++) wardSet.add(String(i));
+            }
+            const wards = [...wardSet].sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0));
             fill(wS, wards.map(x => [x, 'वडा नं. ' + toNepaliDigits(x)]), '-- वडा छान्नुहोस् --', w);
-            const gaus = all.filter(l => l.municipality === pS.value && String(l.ward) === wS.value);
+            const gaus = all.filter(l => l.municipality === pS.value && ndig(l.ward) === wS.value);
             document.getElementById('loc-gau-list').innerHTML = gaus.map(l => '<option value="' + escapeHtml(l.village) + '"></option>').join('');
             const gl = all.find(l => l.id === g);
             gS.value = gl ? gl.village : '';
@@ -1857,7 +1862,7 @@ const LEDGER_BOOK_RECORDS = [
         function syncLocTriplet() {
             const id = document.getElementById('loan-location').value;
             const cur = getAllLocations().find(l => l.id === id);
-            renderLocLevels(cur ? cur.municipality : '', cur ? String(cur.ward) : '', cur ? cur.id : '');
+            renderLocLevels(cur ? cur.municipality : '', cur ? ndig(cur.ward) : '', cur ? cur.id : '');
         }
 
         function onLocLevelChange(level) {
@@ -1867,7 +1872,7 @@ const LEDGER_BOOK_RECORDS = [
             if (level === 'p') renderLocLevels(p, '', '');
             else if (level === 'w') renderLocLevels(p, w, '');
             else {
-                const m = getAllLocations().find(l => l.municipality === p && String(l.ward) === w && l.village === g.trim());
+                const m = getAllLocations().find(l => l.municipality === p && ndig(l.ward) === w && l.village === g.trim());
                 document.getElementById('loan-location').value = m ? m.id : '';
             }
         }
@@ -2474,7 +2479,7 @@ const LEDGER_BOOK_RECORDS = [
                 const pm = document.getElementById('loc-palika').value, wd = document.getElementById('loc-ward').value, vg = document.getElementById('loc-gau').value.trim();
                 if (!pm || !wd) { showToast('कृपया पालिका र वडा छान्नुहोस्।'); return; }
                 if (!vg) { showToast('कृपया गाउँ / टोल छान्नुहोस् वा लेख्नुहोस्।'); return; }
-                const found = getAllLocations().find(l => l.municipality === pm && String(l.ward) === wd && l.village === vg);
+                const found = getAllLocations().find(l => l.municipality === pm && ndig(l.ward) === wd && l.village === vg);
                 if (found) { locationId = found.id; }
                 else {
                     const nl = { id: 'loc-' + Date.now(), municipality: pm, ward: wd, village: vg, isDefault: false };
