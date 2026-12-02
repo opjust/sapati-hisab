@@ -2884,7 +2884,7 @@ const LEDGER_BOOK_RECORDS = [
         (function () {
             const SCOPE = 'https://www.googleapis.com/auth/drive.file';
             const FILENAME = 'Dilasaini_Sapati_Hisab_Backup.json';
-            const K = { cid: 'gd_client_id', file: 'gd_file_id', last: 'gd_last_sync', lb: 'gd_last_local_backup', seen: 'gd_first_seen', on: 'gd_enabled', pend: 'gd_pending', err: 'gd_last_error' };
+            const K = { cid: 'gd_client_id', file: 'gd_file_id', last: 'gd_last_sync', lb: 'gd_last_local_backup', seen: 'gd_first_seen', on: 'gd_enabled', pend: 'gd_pending', err: 'gd_last_error', gas: 'gd_gas_url', gk: 'gd_gas_key' };
             const DAY = 864e5;
             const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
             const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
@@ -2938,13 +2938,19 @@ const LEDGER_BOOK_RECORDS = [
                 if (!put.ok) throw new Error('upload ' + put.status);
                 const j = await put.json(); set(K.file, j.id);
             }
+            async function gasUpload() {
+                const payload = { key: get(K.gk) || '', data: { app: 'Dilasaini Sapati Hisab Kitab', savedAt: new Date().toISOString(), exportedAtBs: formatBsDate(TODAY_BS), customLocations, loans } };
+                const r = await fetch(get(K.gas), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+                if (!r.ok) throw new Error('script ' + r.status);
+                const j = await r.json();
+                if (!j || j.ok !== true) throw new Error((j && j.error) || 'script-error');
+            }
             async function syncNow(interactive) {
                 if (busy) return false;
                 if (!navigator.onLine) { set(K.pend, '1'); return false; }
                 busy = true;
                 try {
-                    const t = await getToken(interactive);
-                    await upload(t);
+                    if (get(K.gas)) { await gasUpload(); } else { const t = await getToken(interactive); await upload(t); }
                     set(K.last, Date.now()); set(K.pend, '0'); del(K.err);
                     toast('☁️ डेटा Google Drive मा सेभ भयो।');
                     return true;
@@ -2962,12 +2968,20 @@ const LEDGER_BOOK_RECORDS = [
             };
             async function restoreFromDrive() {
                 try {
-                    const t = await getToken(true);
-                    const f = get(K.file) ? { id: get(K.file) } : await findFile(t);
-                    if (!f) { toast('Drive मा ब्याकअप फाइल भेटिएन।', true); return; }
-                    const r = await api('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', {}, t);
-                    if (!r.ok) throw new Error('download ' + r.status);
-                    const parsed = await r.json();
+                    let parsed;
+                    if (get(K.gas)) {
+                        const r = await fetch(get(K.gas) + '?key=' + encodeURIComponent(get(K.gk) || ''));
+                        if (!r.ok) throw new Error('script ' + r.status);
+                        parsed = await r.json();
+                        if (parsed && parsed.ok === false) { toast(parsed.error === 'nofile' ? 'Drive मा ब्याकअप फाइल भेटिएन।' : 'गोप्य कोड मिलेन।', true); return; }
+                    } else {
+                        const t = await getToken(true);
+                        const f = get(K.file) ? { id: get(K.file) } : await findFile(t);
+                        if (!f) { toast('Drive मा ब्याकअप फाइल भेटिएन।', true); return; }
+                        const r = await api('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', {}, t);
+                        if (!r.ok) throw new Error('download ' + r.status);
+                        parsed = await r.json();
+                    }
                     if (!Array.isArray(parsed.loans)) { toast('अमान्य ब्याकअप फाइल।', true); return; }
                     if (!window.confirm('Drive को डेटाले यो फोनको अहिलेको डेटा बदलिनेछ। ठिक छ?')) return;
                     loans = parsed.loans;
@@ -3013,18 +3027,33 @@ const LEDGER_BOOK_RECORDS = [
                     + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px;color:#0c4a6e">☁️ Google Drive सिङ्क</b><button type="button" id="gd-x" style="font-size:18px">✕</button></div>'
                     + '<p style="margin:8px 0;color:#475569;line-height:1.5">इन्टरनेट हुँदा डेटा आफैं तपाईंको Google Drive मा सेभ हुन्छ। इन्टरनेट नहुँदा फोनमै सेभ रहन्छ, र जोडिएपछि आफैं पठाउँछ। १० दिनसम्म क्लाउडमा सेभ नभए ब्याकअप फाइल फोनमा आफैं डाउनलोड हुन्छ।</p>'
                     + '<div id="gd-status" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px;line-height:1.6"></div>'
-                    + '<label style="display:block;margin-top:10px;font-weight:700">Google OAuth Client ID</label>'
+                    + '<div style="margin-top:10px;padding:8px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px"><b>तरिका १ (सजिलो, Cloud Console नचाहिने): Apps Script</b>'
+                    + '<label style="display:block;margin-top:6px;font-weight:700">Web App URL</label>'
+                    + '<input id="gd-gas" type="text" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px" value="' + (get(K.gas) || '').replace(/"/g, '') + '">'
+                    + '<label style="display:block;margin-top:6px;font-weight:700">गोप्य कोड (स्क्रिप्टमा राखेकै)</label>'
+                    + '<input id="gd-key" type="text" placeholder="जस्तै: sapati2083xyz" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px" value="' + (get(K.gk) || '').replace(/"/g, '') + '"></div>'
+                    + '<label style="display:block;margin-top:10px;font-weight:700">तरिका २: Google OAuth Client ID</label>'
                     + '<input id="gd-cid" type="text" placeholder="xxxxxxxx.apps.googleusercontent.com" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px" value="' + (get(K.cid) || '').replace(/"/g, '') + '">'
                     + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="gd-connect" style="flex:1;padding:10px;border-radius:10px;background:#0369a1;color:#fff;font-weight:700">जडान गर्नुहोस् / अहिले सेभ</button></div>'
                     + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="gd-restore" style="flex:1;padding:9px;border-radius:10px;background:#e0f2fe;font-weight:700">⬇ Drive बाट फिर्ता ल्याउनुहोस्</button><button type="button" id="gd-off" style="padding:9px;border-radius:10px;background:#fee2e2;font-weight:700">बन्द</button></div>'
-                    + '<p style="margin-top:8px;font-size:11px;color:#64748b">फाइल <code>content://</code> वा <code>file://</code> बाट खोलिएको छ भने Google जडान काम गर्दैन — https वेबसाइटमा राख्नुपर्छ।</p></div>';
+                    + '<p style="margin-top:8px;font-size:11px;color:#64748b">तरिका १ (Apps Script) फाइल जहाँबाट खोले पनि चल्छ। तरिका २ (Client ID) का लागि https वेबसाइट चाहिन्छ।</p></div>';
                 document.body.appendChild(modal);
                 const close = () => { modal.remove(); modal = null; };
                 modal.addEventListener('click', e => { if (e.target === modal) close(); });
                 modal.querySelector('#gd-x').onclick = close;
                 modal.querySelector('#gd-connect').onclick = async () => {
+                    const gas = modal.querySelector('#gd-gas').value.trim();
+                    if (gas) {
+                        const key = modal.querySelector('#gd-key').value.trim();
+                        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(gas)) { toast('Web App URL ठिक छैन (…/exec मा टुङ्गिनुपर्छ)।', true); return; }
+                        if (!key) { toast('गोप्य कोड राख्नुहोस्।', true); return; }
+                        set(K.gas, gas); set(K.gk, key); set(K.on, '1');
+                        await syncNow(true);
+                        return;
+                    }
+                    del(K.gas); del(K.gk);
                     const cid = modal.querySelector('#gd-cid').value.trim();
-                    if (!/\.apps\.googleusercontent\.com$/.test(cid)) { toast('मान्य Client ID राख्नुहोस्।', true); return; }
+                    if (!/\.apps\.googleusercontent\.com$/.test(cid)) { toast('Web App URL वा मान्य Client ID राख्नुहोस्।', true); return; }
                     set(K.cid, cid); set(K.on, '1'); tok = null;
                     await syncNow(true);
                 };
