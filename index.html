@@ -2883,6 +2883,28 @@ const LEDGER_BOOK_RECORDS = [
             const NUMERIC = new Set(['borrower-phone','loan-principal','interest-rate','qc-principal','qc-rate','qc-years','qc-months','qc-days']);
             let active = null;
             function toast(m, e) { try { showToast(m, !!e); } catch (_) { alert(m); } }
+            const AMT_IDS = new Set(['loan-principal','qc-principal']);
+            // "१ लाख", "दुई लाख पचास हजार", "५० हजार" -> 100000 / 250000 / 50000
+            function parseNepaliAmount(t) {
+                let x = nepDigitsToAscii(t).replace(/(\d),(?=\d)/g, '$1');
+                const toks = x.split(/[\s]+/).filter(Boolean);
+                let total = 0, cur = 0, sawWord = false, sawAny = false;
+                const mult = { 'करोड': 10000000, 'लाख': 100000, 'हजार': 1000, 'सय': 100 };
+                toks.forEach(w => {
+                    w = w.replace(/[।,.]+$/, '');
+                    if (/^\d+(\.\d+)?$/.test(w)) { cur += parseFloat(w); sawAny = true; return; }
+                    if (mult[w]) {
+                        sawWord = true; sawAny = true;
+                        if (w === 'सय') cur = (cur || 1) * 100; else { total += (cur || 1) * mult[w]; cur = 0; }
+                        return;
+                    }
+                    const i = (typeof NEPALI_NUM_WORDS !== 'undefined') ? NEPALI_NUM_WORDS.indexOf(w) : -1;
+                    if (i >= 0) { cur += i; sawAny = true; sawWord = true; }
+                });
+                if (!sawAny) return '';
+                const out = total + cur;
+                return String(Math.round(out * 100) / 100);
+            }
             function nepDigitsToAscii(t) { return t.replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)); }
             function stop() { if (active) { try { active.rec.stop(); } catch (_) {} } }
             function askMicPopup() {
@@ -2936,7 +2958,8 @@ const LEDGER_BOOK_RECORDS = [
                 }
                 rec.onresult = ev => {
                     let t = Array.from(ev.results).map(r => r[0].transcript).join(' ').trim();
-                    if (NUMERIC.has(input.id)) { t = nepDigitsToAscii(t).replace(/[,\s]/g, '').replace(/[^0-9.]/g, ''); input.value = t; }
+                    if (AMT_IDS.has(input.id)) { input.value = parseNepaliAmount(t); }
+                    else if (NUMERIC.has(input.id)) { t = nepDigitsToAscii(t).replace(/[,\s]/g, '').replace(/[^0-9.]/g, ''); input.value = t; }
                     else { input.value = (input.value ? input.value.trim() + ' ' : '') + t; }
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -2956,6 +2979,14 @@ const LEDGER_BOOK_RECORDS = [
                 const st = document.createElement('style');
                 st.textContent = '.vt-wrap{position:relative;display:block;width:100%;min-width:0;flex:1 1 auto}.vt-wrap>input{padding-right:2.6rem!important}.vt-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#ecfdf5;border:1px solid #a7f3d0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}.hd-box>span,.fc-search>.fc-ico{z-index:3;pointer-events:none}.vt-wrap.vt-ta .vt-btn{top:8px;transform:none}.vt-btn.vt-on{background:#dc2626;border-color:#dc2626;animation:vtp 1s infinite}@keyframes vtp{50%{opacity:.55}}';
                 document.head.appendChild(st);
+                const notes = document.getElementById('loan-notes');
+                if (notes) {
+                    const grow = () => { notes.style.height = 'auto'; notes.style.height = Math.min(notes.scrollHeight + 2, 600) + 'px'; };
+                    notes.style.overflow = 'hidden'; notes.style.minHeight = '64px'; notes.style.resize = 'none';
+                    ['input', 'focus', 'change'].forEach(ev => notes.addEventListener(ev, grow));
+                    window.growLoanNotes = grow;
+                    setInterval(() => { if (notes.offsetParent !== null) grow(); }, 400);
+                }
                 IDS.forEach(id => {
                     const inp = document.getElementById(id);
                     if (!inp || inp.dataset.vt) return;
