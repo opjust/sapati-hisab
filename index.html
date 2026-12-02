@@ -512,6 +512,9 @@
                 <span id="live-save-status" class="block bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-lg font-bold text-xs">
                     ✓ ब्राउजरमा सुरक्षित
                 </span>
+                <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>☁️ Google Drive सिङ्क (आफैं सेभ)</span>
+                </button>
                 <button type="button" data-close onclick="exportDataJson()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>⬇️ ब्याकअप (फोटो सहित)</span>
                 </button>
@@ -2100,6 +2103,7 @@ const LEDGER_BOOK_RECORDS = [
                 statusBadge.textContent = '✓ ब्राउजरमा तुरुन्तै सुरक्षित';
                 statusBadge.className = 'bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg font-bold';
             }
+            try { if (window.scheduleDriveSync) window.scheduleDriveSync(); } catch (e) {}
         }
 
         /**
@@ -2876,127 +2880,174 @@ const LEDGER_BOOK_RECORDS = [
         }
         if ('speechSynthesis' in window) { window.speechSynthesis.onvoiceschanged = () => {}; }
 
-        /* ---- Nepali voice typing (🎤) : prefers on-device recognition, falls back to online ---- */
+        /* ---- Google Drive auto-sync (online) + 10-day local backup (offline) ---- */
         (function () {
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            const IDS = ['search-input','search-input-lower','borrower-name','father-name','borrower-phone','loan-principal','interest-rate','new-loc-village','loan-notes','qc-principal','qc-rate','qc-years','qc-months','qc-days'];
-            const NUMERIC = new Set(['borrower-phone','loan-principal','interest-rate','qc-principal','qc-rate','qc-years','qc-months','qc-days']);
-            let active = null;
-            function toast(m, e) { try { showToast(m, !!e); } catch (_) { alert(m); } }
-            const AMT_IDS = new Set(['loan-principal','qc-principal']);
-            // "१ लाख", "दुई लाख पचास हजार", "५० हजार" -> 100000 / 250000 / 50000
-            function parseNepaliAmount(t) {
-                let x = nepDigitsToAscii(t).replace(/(\d),(?=\d)/g, '$1');
-                const toks = x.split(/[\s]+/).filter(Boolean);
-                let total = 0, cur = 0, sawWord = false, sawAny = false;
-                const mult = { 'करोड': 10000000, 'लाख': 100000, 'हजार': 1000, 'सय': 100 };
-                toks.forEach(w => {
-                    w = w.replace(/[।,.]+$/, '');
-                    if (/^\d+(\.\d+)?$/.test(w)) { cur += parseFloat(w); sawAny = true; return; }
-                    if (mult[w]) {
-                        sawWord = true; sawAny = true;
-                        if (w === 'सय') cur = (cur || 1) * 100; else { total += (cur || 1) * mult[w]; cur = 0; }
-                        return;
-                    }
-                    const i = (typeof NEPALI_NUM_WORDS !== 'undefined') ? NEPALI_NUM_WORDS.indexOf(w) : -1;
-                    if (i >= 0) { cur += i; sawAny = true; sawWord = true; }
-                });
-                if (!sawAny) return '';
-                const out = total + cur;
-                return String(Math.round(out * 100) / 100);
-            }
-            function nepDigitsToAscii(t) { return t.replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)); }
-            function stop() { if (active) { try { active.rec.stop(); } catch (_) {} } }
-            function askMicPopup() {
-                return new Promise(resolve => {
-                    const o = document.createElement('div');
-                    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
-                    o.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:340px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px">'
-                        + '<div style="font-size:34px;text-align:center">🎤</div>'
-                        + '<b style="display:block;text-align:center;font-size:16px;color:#064e3b;margin:4px 0 8px">माइक्रोफोनको अनुमति चाहिन्छ</b>'
-                        + '<p style="color:#475569;line-height:1.5">बोलेर टाइप गर्न यो एपलाई माइक्रोफोन प्रयोग गर्न दिनुहोस्। अर्को सोधाइमा <b>"Allow / अनुमति दिनुहोस्"</b> थिच्नुहोस्।</p>'
-                        + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="vt-no" style="flex:1;padding:10px;border-radius:10px;background:#e2e8f0;font-weight:700">पछि</button>'
-                        + '<button type="button" id="vt-yes" style="flex:1;padding:10px;border-radius:10px;background:#047857;color:#fff;font-weight:700">अनुमति दिनुहोस्</button></div></div>';
-                    document.body.appendChild(o);
-                    o.querySelector('#vt-no').onclick = () => { o.remove(); resolve(false); };
-                    o.querySelector('#vt-yes').onclick = () => { o.remove(); resolve(true); };
+            const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+            const FILENAME = 'Dilasaini_Sapati_Hisab_Backup.json';
+            const K = { cid: 'gd_client_id', file: 'gd_file_id', last: 'gd_last_sync', lb: 'gd_last_local_backup', seen: 'gd_first_seen', on: 'gd_enabled', pend: 'gd_pending', err: 'gd_last_error' };
+            const DAY = 864e5;
+            const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+            const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+            const del = k => { try { localStorage.removeItem(k); } catch (e) {} };
+            const toast = (m, e) => { try { showToast(m, !!e); } catch (_) {} };
+            if (!get(K.seen)) set(K.seen, Date.now());
+            let tok = null, tokExp = 0, timer = null, busy = false;
+
+            function loadGis() {
+                return new Promise((res, rej) => {
+                    if (window.google && google.accounts && google.accounts.oauth2) return res();
+                    if (!navigator.onLine) return rej(new Error('इन्टरनेट छैन'));
+                    const sc = document.createElement('script');
+                    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+                    sc.onload = () => res(); sc.onerror = () => rej(new Error('Google लोड भएन'));
+                    document.head.appendChild(sc);
                 });
             }
-            let micOk = false;
-            async function ensureMic() {
-                if (micOk) return true;
+            async function getToken(interactive) {
+                if (tok && Date.now() < tokExp - 60000) return tok;
+                const cid = get(K.cid);
+                if (!cid) throw new Error('Client ID छैन');
+                await loadGis();
+                return new Promise((res, rej) => {
+                    const tc = google.accounts.oauth2.initTokenClient({
+                        client_id: cid, scope: SCOPE,
+                        callback: r => { if (r.error) return rej(new Error(r.error)); tok = r.access_token; tokExp = Date.now() + (r.expires_in || 3600) * 1000; res(tok); },
+                        error_callback: e => rej(new Error((e && e.type) || 'auth-error'))
+                    });
+                    tc.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+                });
+            }
+            const api = (url, opts, t) => fetch(url, Object.assign({}, opts, { headers: Object.assign({}, (opts && opts.headers) || {}, { Authorization: 'Bearer ' + t }) }));
+            async function findFile(t) {
+                const q = encodeURIComponent("name='" + FILENAME + "' and trashed=false");
+                const r = await api('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,modifiedTime)', {}, t);
+                if (!r.ok) throw new Error('find ' + r.status);
+                const j = await r.json(); return (j.files && j.files[0]) || null;
+            }
+            async function upload(t, retried) {
+                const body = JSON.stringify({ app: 'Dilasaini Sapati Hisab Kitab', savedAt: new Date().toISOString(), exportedAtBs: formatBsDate(TODAY_BS), customLocations, loans });
+                let id = get(K.file);
+                if (!id) { const f = await findFile(t); if (f) { id = f.id; set(K.file, id); } }
+                const meta = JSON.stringify(id ? {} : { name: FILENAME, mimeType: 'application/json' });
+                const url = id ? 'https://www.googleapis.com/upload/drive/v3/files/' + id + '?uploadType=resumable' : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable';
+                const init = await api(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: meta }, t);
+                if (init.status === 404 && id && !retried) { del(K.file); return upload(t, true); }
+                if (!init.ok) throw new Error('init ' + init.status);
+                const loc = init.headers.get('Location');
+                const put = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
+                if (!put.ok) throw new Error('upload ' + put.status);
+                const j = await put.json(); set(K.file, j.id);
+            }
+            async function syncNow(interactive) {
+                if (busy) return false;
+                if (!navigator.onLine) { set(K.pend, '1'); return false; }
+                busy = true;
                 try {
-                    if (navigator.permissions && navigator.permissions.query) {
-                        const st = await navigator.permissions.query({ name: 'microphone' });
-                        if (st.state === 'granted') { micOk = true; return true; }
-                        if (st.state === 'denied') { toast('माइक्रोफोन रोकिएको छ। ब्राउजरको 🔒 / ⋮ → साइट सेटिङ → माइक्रोफोन → Allow गर्नुहोस्।', true); return false; }
+                    const t = await getToken(interactive);
+                    await upload(t);
+                    set(K.last, Date.now()); set(K.pend, '0'); del(K.err);
+                    toast('☁️ डेटा Google Drive मा सेभ भयो।');
+                    return true;
+                } catch (e) {
+                    set(K.pend, '1'); set(K.err, (e && e.message) || 'error');
+                    if (interactive) toast('Drive सेभ हुन सकेन: ' + ((e && e.message) || 'त्रुटि'), true);
+                    return false;
+                } finally { busy = false; refreshModal(); }
+            }
+            window.scheduleDriveSync = function () {
+                if (get(K.on) !== '1') return;
+                set(K.pend, '1');
+                clearTimeout(timer);
+                timer = setTimeout(() => syncNow(false), 8000);
+            };
+            async function restoreFromDrive() {
+                try {
+                    const t = await getToken(true);
+                    const f = get(K.file) ? { id: get(K.file) } : await findFile(t);
+                    if (!f) { toast('Drive मा ब्याकअप फाइल भेटिएन।', true); return; }
+                    const r = await api('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', {}, t);
+                    if (!r.ok) throw new Error('download ' + r.status);
+                    const parsed = await r.json();
+                    if (!Array.isArray(parsed.loans)) { toast('अमान्य ब्याकअप फाइल।', true); return; }
+                    if (!window.confirm('Drive को डेटाले यो फोनको अहिलेको डेटा बदलिनेछ। ठिक छ?')) return;
+                    loans = parsed.loans;
+                    if (Array.isArray(parsed.customLocations)) customLocations = parsed.customLocations;
+                    await saveAppStateAsync();
+                    populateLocationDropdowns(); renderDashboard();
+                    toast('Drive बाट डेटा फिर्ता ल्याइयो।');
+                } catch (e) { toast('फिर्ता ल्याउन सकिएन: ' + ((e && e.message) || ''), true); }
+            }
+
+            /* १० दिनसम्म क्लाउडमा सेभ नभए फोनमै ब्याकअप फाइल आफैं डाउनलोड */
+            const _exp = window.exportDataJson;
+            window.exportDataJson = function () { set(K.lb, Date.now()); return _exp.apply(this, arguments); };
+            function checkTenDays() {
+                try {
+                    const ref = Math.max(+get(K.last) || 0, +get(K.lb) || 0, +get(K.seen) || 0);
+                    if (Date.now() - ref > 10 * DAY && Array.isArray(loans) && loans.length) {
+                        window.exportDataJson();
+                        toast('१० दिन भयो क्लाउडमा सेभ भएको छैन — ब्याकअप फाइल फोनमा आफैं डाउनलोड गरियो।');
                     }
-                } catch (_) {}
-                if (!(await askMicPopup())) return false;
-                if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast('यो ब्राउजर/पेजमा माइक्रोफोन अनुमति माग्न मिल्दैन। फाइललाई https वेबसाइटमा राख्नुहोस्।', true); return false; }
-                try { const ms = await navigator.mediaDevices.getUserMedia({ audio: true }); ms.getTracks().forEach(t => t.stop()); micOk = true; return true; }
-                catch (err) { toast('अनुमति दिइएन। ब्राउजर सेटिङ → साइट अनुमति → माइक्रोफोन खोल्नुहोस्।', true); return false; }
+                } catch (e) {}
             }
-            async function start(input, btn, forceOnline) {
-                if (!SR) { toast('यो ब्राउजरमा आवाजबाट टाइप गर्ने सुविधा छैन। Android मा Chrome प्रयोग गर्नुहोस्, वा किबोर्डको 🎤 थिच्नुहोस्।', true); return; }
-                if (active) { const same = active.btn === btn; stop(); if (same) return; }
-                // माइक्रोफोन अनुमति: पहिले एप भित्रको पपअप, अनि ब्राउजरको अनुमति पपअप
-                if (!(await ensureMic())) return;
-                const rec = new SR();
-                rec.lang = 'ne-NP'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = (input.tagName === 'TEXTAREA');
-                let mode = 'online';
-                if (!forceOnline && 'processLocally' in rec) {
-                    try {
-                        let ok = true;
-                        if (typeof SR.available === 'function') {
-                            const a = await SR.available({ langs: ['ne-NP'], processLocally: true });
-                            ok = (a === 'available' || a === 'readily');
-                            if (!ok && a !== 'unavailable' && typeof SR.install === 'function') { toast('नेपाली offline आवाज प्याक डाउनलोड हुँदैछ…'); try { await SR.install({ langs: ['ne-NP'], processLocally: true }); ok = true; } catch (_) { ok = false; } }
-                        }
-                        if (ok) { rec.processLocally = true; mode = 'offline'; }
-                    } catch (_) {}
-                }
-                rec.onresult = ev => {
-                    let t = Array.from(ev.results).map(r => r[0].transcript).join(' ').trim();
-                    if (AMT_IDS.has(input.id)) { input.value = parseNepaliAmount(t); }
-                    else if (NUMERIC.has(input.id)) { t = nepDigitsToAscii(t).replace(/[,\s]/g, '').replace(/[^0-9.]/g, ''); input.value = t; }
-                    else { input.value = (input.value ? input.value.trim() + ' ' : '') + t; }
-                    input.dispatchEvent(new Event('input', { bubbles: true }));
-                    input.dispatchEvent(new Event('change', { bubbles: true }));
-                };
-                rec.onerror = ev => {
-                    if (mode === 'offline' && ['language-not-supported', 'service-not-allowed', 'network'].includes(ev.error)) { active = null; btn.classList.remove('vt-on'); start(input, btn, true); return; }
-                    if (ev.error === 'not-allowed') toast('माइक्रोफोनको अनुमति दिनुहोस्।', true);
-                    else if (ev.error === 'network') toast('इन्टरनेट छैन — offline नेपाली आवाज यो फोनमा उपलब्ध छैन। किबोर्डको 🎤 प्रयोग गर्नुहोस्।', true);
-                    else if (ev.error === 'language-not-supported') toast('यो ब्राउजरमा नेपाली आवाज समर्थित छैन।', true);
-                    else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('आवाज चिन्न सकिएन: ' + ev.error, true);
-                };
-                rec.onend = () => { btn.classList.remove('vt-on'); if (active && active.rec === rec) active = null; };
-                active = { rec, btn }; btn.classList.add('vt-on');
-                try { rec.start(); toast(mode === 'offline' ? '🎤 बोल्नुहोस् (offline)' : '🎤 बोल्नुहोस् (इन्टरनेट चाहिन्छ)'); } catch (e) { btn.classList.remove('vt-on'); active = null; }
+
+            /* ---- settings modal ---- */
+            let modal = null;
+            function fmt(ms) { return ms ? new Date(+ms).toLocaleString() : '—'; }
+            function refreshModal() {
+                if (!modal) return;
+                const on = get(K.on) === '1';
+                const st = modal.querySelector('#gd-status');
+                const err = get(K.err);
+                st.innerHTML = (on ? '🟢 जडान भएको' : '⚪ जडान भएको छैन') + '<br>पछिल्लो Drive सेभ: <b>' + fmt(get(K.last)) + '</b>'
+                    + (get(K.pend) === '1' && on ? '<br><span style="color:#b45309">⏳ इन्टरनेट आएपछि आफैं सेभ हुन्छ</span>' : '')
+                    + (err ? '<br><span style="color:#b91c1c">त्रुटि: ' + String(err).replace(/[<>&]/g, '') + '</span>' : '')
+                    + '<br>पछिल्लो फोन ब्याकअप फाइल: <b>' + fmt(get(K.lb)) + '</b>';
             }
+            window.openDriveSettings = function () {
+                if (modal) modal.remove();
+                if (navigator.onLine) loadGis().catch(() => {});
+                modal = document.createElement('div');
+                modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto';
+                modal.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;font-size:13px;box-shadow:0 20px 50px rgba(0,0,0,.35)">'
+                    + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px;color:#0c4a6e">☁️ Google Drive सिङ्क</b><button type="button" id="gd-x" style="font-size:18px">✕</button></div>'
+                    + '<p style="margin:8px 0;color:#475569;line-height:1.5">इन्टरनेट हुँदा डेटा आफैं तपाईंको Google Drive मा सेभ हुन्छ। इन्टरनेट नहुँदा फोनमै सेभ रहन्छ, र जोडिएपछि आफैं पठाउँछ। १० दिनसम्म क्लाउडमा सेभ नभए ब्याकअप फाइल फोनमा आफैं डाउनलोड हुन्छ।</p>'
+                    + '<div id="gd-status" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px;line-height:1.6"></div>'
+                    + '<label style="display:block;margin-top:10px;font-weight:700">Google OAuth Client ID</label>'
+                    + '<input id="gd-cid" type="text" placeholder="xxxxxxxx.apps.googleusercontent.com" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px" value="' + (get(K.cid) || '').replace(/"/g, '') + '">'
+                    + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="gd-connect" style="flex:1;padding:10px;border-radius:10px;background:#0369a1;color:#fff;font-weight:700">जडान गर्नुहोस् / अहिले सेभ</button></div>'
+                    + '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="gd-restore" style="flex:1;padding:9px;border-radius:10px;background:#e0f2fe;font-weight:700">⬇ Drive बाट फिर्ता ल्याउनुहोस्</button><button type="button" id="gd-off" style="padding:9px;border-radius:10px;background:#fee2e2;font-weight:700">बन्द</button></div>'
+                    + '<p style="margin-top:8px;font-size:11px;color:#64748b">फाइल <code>content://</code> वा <code>file://</code> बाट खोलिएको छ भने Google जडान काम गर्दैन — https वेबसाइटमा राख्नुपर्छ।</p></div>';
+                document.body.appendChild(modal);
+                const close = () => { modal.remove(); modal = null; };
+                modal.addEventListener('click', e => { if (e.target === modal) close(); });
+                modal.querySelector('#gd-x').onclick = close;
+                modal.querySelector('#gd-connect').onclick = async () => {
+                    const cid = modal.querySelector('#gd-cid').value.trim();
+                    if (!/\.apps\.googleusercontent\.com$/.test(cid)) { toast('मान्य Client ID राख्नुहोस्।', true); return; }
+                    set(K.cid, cid); set(K.on, '1'); tok = null;
+                    await syncNow(true);
+                };
+                modal.querySelector('#gd-restore').onclick = restoreFromDrive;
+                modal.querySelector('#gd-off').onclick = () => { set(K.on, '0'); refreshModal(); toast('Drive सिङ्क बन्द गरियो।'); };
+                refreshModal();
+            };
+
+            window.addEventListener('online', () => { if (get(K.on) === '1' && get(K.pend) === '1') syncNow(false); });
+            setTimeout(() => { if (get(K.on) === '1' && (get(K.pend) === '1' || Date.now() - (+get(K.last) || 0) > DAY)) syncNow(false); }, 4000);
+            setTimeout(checkTenDays, 7000);
+            setInterval(checkTenDays, 6 * 3600 * 1000);
+        })();
+
+        /* ---- कैफियत बाकस: लेख्दै जाँदा आफैं ठूलो हुने ---- */
+        (function () {
             function attach() {
-                const st = document.createElement('style');
-                st.textContent = '.vt-wrap{position:relative;display:block;width:100%;min-width:0;flex:1 1 auto}.vt-wrap>input{padding-right:2.6rem!important}.vt-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#ecfdf5;border:1px solid #a7f3d0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}.hd-box>span,.fc-search>.fc-ico{z-index:3;pointer-events:none}.vt-wrap.vt-ta .vt-btn{top:8px;transform:none}.vt-btn.vt-on{background:#dc2626;border-color:#dc2626;animation:vtp 1s infinite}@keyframes vtp{50%{opacity:.55}}';
-                document.head.appendChild(st);
                 const notes = document.getElementById('loan-notes');
-                if (notes) {
-                    const grow = () => { notes.style.height = 'auto'; notes.style.height = Math.min(notes.scrollHeight + 2, 600) + 'px'; };
-                    notes.style.overflow = 'hidden'; notes.style.minHeight = '64px'; notes.style.resize = 'none';
-                    ['input', 'focus', 'change'].forEach(ev => notes.addEventListener(ev, grow));
-                    window.growLoanNotes = grow;
-                    setInterval(() => { if (notes.offsetParent !== null) grow(); }, 400);
-                }
-                IDS.forEach(id => {
-                    const inp = document.getElementById(id);
-                    if (!inp || inp.dataset.vt) return;
-                    inp.dataset.vt = '1';
-                    const w = document.createElement('div'); w.className = 'vt-wrap' + (inp.tagName === 'TEXTAREA' ? ' vt-ta' : '');
-                    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
-                    const b = document.createElement('button'); b.type = 'button'; b.className = 'vt-btn'; b.textContent = '🎤'; b.title = 'बोलेर टाइप गर्नुहोस्';
-                    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); start(inp, b, false); });
-                    w.appendChild(b);
-                });
+                if (!notes) return;
+                const grow = () => { notes.style.height = 'auto'; notes.style.height = Math.min(notes.scrollHeight + 2, 600) + 'px'; };
+                notes.style.overflow = 'hidden'; notes.style.minHeight = '64px'; notes.style.resize = 'none';
+                ['input', 'focus', 'change'].forEach(ev => notes.addEventListener(ev, grow));
+                setInterval(() => { if (notes.offsetParent !== null) grow(); }, 400);
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach();
         })();
