@@ -1405,7 +1405,8 @@
         // History without stale "year interest paid" entries (years that are not ticked now)
         function getVisibleHistory(loan) {
             const h = Array.isArray(loan.history) ? loan.history : [];
-            const paid = Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : [];
+            const appl = getLoanInterestYears(loan);
+            const paid = (Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : []).filter(y => appl.includes(y));
             const D = '०१२३४५६७८९';
             const vis = h.filter(t => {
                 const m = String(t).match(/वि\.सं\. ([०-९]+) को वार्षिक ब्याज बुझाएको चिन्ह लगाइयो/);
