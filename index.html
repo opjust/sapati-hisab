@@ -399,7 +399,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                 <!-- Brand & Location Title -->
-                <div class="flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center justify-between gap-3 w-full lg:w-auto lg:shrink-0">
                     <div class="flex items-center gap-3">
                         <div class="w-11 h-11 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center font-extrabold text-xl shadow-md shrink-0">
                             रु
@@ -413,6 +413,10 @@
                             </p>
                         </div>
                     </div>
+                    <!-- Tools Menu (single icon, top-right corner) -->
+                    <button id="tools-menu-btn" type="button" onclick="toggleToolsMenu(event)" class="relative bg-emerald-950/60 hover:bg-emerald-700/70 border border-emerald-700/60 rounded-xl p-2.5 transition cursor-pointer" title="औजार / ब्याकअप / प्रिन्ट मेनु" aria-haspopup="true" aria-expanded="false">
+                        <span class="text-amber-300 text-lg leading-none">☰</span>
+                    </button>
                 </div>
 
                 <!-- Top Sticky Search Input + Search Button (Shows ONLY results when clicked) -->
@@ -445,11 +449,6 @@
                         <span id="bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">
                             ०
                         </span>
-                    </button>
-
-                    <!-- Tools Menu (single icon) -->
-                    <button id="tools-menu-btn" type="button" onclick="toggleToolsMenu(event)" class="relative bg-emerald-950/60 hover:bg-emerald-700/70 border border-emerald-700/60 rounded-xl p-2.5 transition cursor-pointer" title="औजार / ब्याकअप / प्रिन्ट मेनु" aria-haspopup="true" aria-expanded="false">
-                        <span class="text-amber-300 text-lg leading-none">☰</span>
                     </button>
 
                     <!-- Add New Loan Primary CTA -->
