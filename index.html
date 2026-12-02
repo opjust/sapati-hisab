@@ -425,77 +425,70 @@
         .fc-sep{border-top:1px solid #f1f5f9;padding-top:8px}
         .fc-calc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:rgba(236,253,245,.8);border:1px solid #a7f3d0;border-radius:10px;padding:6px 8px}
         .fc-calc select{background:#fff;border:1px solid #6ee7b7;border-radius:8px;padding:3px 4px;font-size:11.5px;font-weight:700;color:#1e293b}
+        /* ---- Print: grand total only on the last page ---- */
+        @media print { tfoot { display: table-row-group !important; } }
+
+        /* ---- Compact attractive header ---- */
+        .hd-wrap{max-width:80rem;margin:0 auto;padding:8px 12px 10px;display:flex;flex-direction:column;gap:8px}
+        @media (min-width:1024px){.hd-wrap{flex-direction:row;align-items:center;gap:18px;padding:8px 24px}}
+        .hd-top{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+        .hd-logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#fde68a,#f59e0b);color:#064e3b;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);flex-shrink:0}
+        .hd-title{flex:1;min-width:0}
+        .hd-title h1{font-size:15px;font-weight:800;line-height:1.2;margin:0;color:#fff}
+        .hd-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:10.5px;color:#a7f3d0;margin-top:2px}
+        .hd-date{background:rgba(255,255,255,.14);padding:1px 8px;border-radius:999px;color:#fde68a;font-weight:700}
+        .hd-ico{position:relative;width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:#fcd34d;font-size:16px;cursor:pointer;flex-shrink:0}
+        .hd-ico:hover{background:rgba(255,255,255,.22)}
+        .hd-search{display:flex;align-items:center;gap:6px;flex:1;max-width:560px}
+        .hd-box{position:relative;flex:1;min-width:0}
+        .hd-box span{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px}
+        .hd-box input{width:100%;padding:8px 10px 8px 30px;border-radius:12px;border:0;font-size:13px;font-weight:600;background:#fff;color:#0f172a;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+        .hd-btn{padding:8px 12px;border-radius:12px;border:0;font-size:12.5px;font-weight:800;background:#fbbf24;color:#064e3b;white-space:nowrap;cursor:pointer}
+        .hd-x{padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#d1fae5;font-size:12px;font-weight:700;cursor:pointer}
+
+        /* ---- Floating add button ---- */
+        #fab-add{position:fixed;right:16px;bottom:22px;width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#064e3b;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;z-index:40;transition:transform .15s}
+        #fab-add:active{transform:scale(.94)}
+
+        /* ---- Sticky borrower name inside each card ---- */
+        .loan-sticky{position:sticky;top:var(--hdr-h,0px);z-index:5;margin:-20px -20px 12px;padding:9px 20px;background:#fff;border-radius:16px 16px 0 0;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+        .loan-sticky.is-settled{background:#f8fafc}
+        .speak-btn{width:30px;height:30px;border-radius:50%;border:1px solid #a7f3d0;background:#ecfdf5;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+        .speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
     <!-- Top Navigation & Nepali Date Header -->
-    <header class="bg-header-grad text-white shadow-lg sticky top-0 z-30 no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <!-- Brand & Location Title -->
-                <div class="flex items-center justify-between gap-3 w-full lg:w-auto lg:shrink-0">
-                    <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center font-extrabold text-xl shadow-md shrink-0">
-                            रु
-                        </div>
-                        <div>
-                            <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-snug">
-                                सापटी तथा ब्याज हिसाब किताब
-                            </h1>
-                            <p class="text-xs text-emerald-200 flex items-center gap-1.5">
-                                <span>📍 डिलासैनी गाउँपालिका, बैतडी</span>
-                            </p>
-                        </div>
+    <header id="app-header" class="bg-header-grad text-white shadow-lg sticky top-0 z-30 no-print">
+        <div class="hd-wrap">
+            <div class="hd-top">
+                <div class="hd-logo">रु</div>
+                <div class="hd-title">
+                    <h1>सापटी तथा ब्याज हिसाब किताब</h1>
+                    <div class="hd-sub">
+                        <span>📍 डिलासैनी गाउँपालिका, बैतडी</span>
+                        <span class="hd-date">📅 <span id="header-nepali-date">लोड हुँदैछ...</span></span>
                     </div>
-                    <!-- Tools Menu (single icon, top-right corner) -->
-                    <button id="tools-menu-btn" type="button" onclick="toggleToolsMenu(event)" class="relative bg-emerald-950/60 hover:bg-emerald-700/70 border border-emerald-700/60 rounded-xl p-2.5 transition cursor-pointer" title="औजार / ब्याकअप / प्रिन्ट मेनु" aria-haspopup="true" aria-expanded="false">
-                        <span class="text-amber-300 text-lg leading-none">☰</span>
-                    </button>
                 </div>
-
-                <!-- Top Sticky Search Input + Search Button (Shows ONLY results when clicked) -->
-                <div class="flex-1 max-w-xl w-full flex items-center gap-1.5">
-                    <div class="relative flex-1">
-                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-                        <input type="text" id="search-input" oninput="syncSearchInputs('top'); debouncedRender();" onkeydown="if(event.key==='Enter'){triggerUpperSearchResultsOnly();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्..." class="w-full pl-9 pr-3 py-2.5 bg-white text-slate-900 border border-emerald-700 rounded-xl text-sm font-semibold shadow-2xs">
-                    </div>
-                    <button type="button" onclick="triggerUpperSearchResultsOnly()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-sm shrink-0">
-                        <span>🔍 खोज्नुहोस्</span>
-                    </button>
-                    <button type="button" onclick="clearAllSearches()" title="खोज हटाउनुहोस्" class="bg-emerald-950/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-700/70 font-bold px-3 py-2.5 rounded-xl text-xs shrink-0 transition">
-                        ✕
-                    </button>
+                <button onclick="scrollToAlerts()" class="hd-ico" title="१ वर्ष पूरा भएका सापटी सूचना">
+                    🔔
+                    <span id="bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">०</span>
+                </button>
+                <button id="tools-menu-btn" type="button" onclick="toggleToolsMenu(event)" class="hd-ico" title="औजार / ब्याकअप / प्रिन्ट मेनु" aria-haspopup="true" aria-expanded="false">☰</button>
+            </div>
+            <div class="hd-search">
+                <div class="hd-box">
+                    <span>🔍</span>
+                    <input type="text" id="search-input" oninput="syncSearchInputs('top'); debouncedRender();" onkeydown="if(event.key==='Enter'){triggerUpperSearchResultsOnly();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्...">
                 </div>
-
-                <!-- Today's Nepali Date, Notification Bell & Add CTA -->
-                <div class="flex items-center justify-between lg:justify-end gap-2.5 shrink-0">
-                    <div class="bg-emerald-950/60 border border-emerald-700/60 rounded-xl px-3 py-2 flex items-center gap-2">
-                        <span class="text-amber-300 text-base">📅</span>
-                        <div>
-                            <div class="text-[10px] text-emerald-300 uppercase tracking-wider">आजको नेपाली मिति</div>
-                            <div id="header-nepali-date" class="text-xs sm:text-sm font-bold text-white">लोड हुँदैछ...</div>
-                        </div>
-                    </div>
-
-                    <!-- 1-Year Notification Bell Button -->
-                    <button onclick="scrollToAlerts()" class="relative bg-emerald-950/60 hover:bg-emerald-700/70 border border-emerald-700/60 rounded-xl p-2.5 transition cursor-pointer" title="१ वर्ष पूरा भएका सापटी सूचना">
-                        <span class="text-amber-300 text-lg">🔔</span>
-                        <span id="bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">
-                            ०
-                        </span>
-                    </button>
-
-                    <!-- Add New Loan Primary CTA -->
-                    <button onclick="openLoanModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold px-3.5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer shrink-0">
-                        <span>➕ नयाँ सापटी थप्नुहोस्</span>
-                    </button>
-                </div>
+                <button type="button" onclick="triggerUpperSearchResultsOnly()" class="hd-btn">खोज्नुहोस्</button>
+                <button type="button" onclick="clearAllSearches()" title="खोज हटाउनुहोस्" class="hd-x">✕</button>
             </div>
         </div>
         <!-- Tools dropdown panel -->
         <div id="tools-menu-overlay" onclick="closeToolsMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;"></div>
-        <div id="tools-menu" style="position:fixed;top:0;left:0;height:100%;width:290px;max-width:85vw;transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility .25s;z-index:61;overflow-y:auto;" class="bg-white text-slate-800 shadow-2xl border-r border-slate-200 p-4 text-sm">
+        <div id="tools-menu" style="position:fixed;top:0;right:0;height:100%;width:290px;max-width:85vw;transform:translateX(100%);visibility:hidden;border-left:1px solid #e2e8f0;transition:transform .25s ease,visibility .25s;z-index:61;overflow-y:auto;" class="bg-white text-slate-800 shadow-2xl p-4 text-sm">
             <div class="flex items-center justify-between mb-2">
                 <span class="font-extrabold text-emerald-900">🧰 औजार तथा ब्याकअप</span>
                 <button type="button" onclick="closeToolsMenu()" class="text-slate-500 hover:text-slate-800 font-bold px-2" aria-label="बन्द गर्नुहोस्">✕</button>
@@ -503,6 +496,12 @@
             <div class="flex flex-col gap-2">
                 <button type="button" data-close onclick="openQuickCalcModal()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>% छिटो ब्याज क्याल्कुलेटर</span>
+                </button>
+                <button type="button" data-close onclick="openVoiceSettings()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>🎙️ आवाज सेटिङ (नेपाली आवाज छान्नुहोस्)</span>
+                </button>
+                <button type="button" data-close onclick="matchLocationsFromNotes()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold px-3 py-2.5 rounded-lg transition">
+                    <span>📍 कैफियतबाट गाउँ/टोल मिलाउनुहोस्</span>
                 </button>
                 <button id="btn-connect-html-file" type="button" data-close onclick="connectHtmlFileForDirectSave()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="एकपटक यो HTML फाइल छान्नुहोस्, त्यसपछि हरेक परिवर्तन सिधै यही HTML फाइलमा सेभ हुनेछ">
                     <span>💾 सिधै HTML फाइलमा सेभ जोड्नुहोस्</span>
@@ -529,6 +528,9 @@
             </div>
         </div>
     </header>
+
+    <!-- Floating add button -->
+    <button id="fab-add" type="button" class="no-print" onclick="openLoanModal()" title="नयाँ सापटी थप्नुहोस्" aria-label="नयाँ सापटी थप्नुहोस्">➕</button>
 
     <!-- Main Container -->
     <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
@@ -665,7 +667,7 @@
                         <span>📍 डिलासैनी वडा र अन्य स्थान व्यवस्थापन</span>
                     </button>
                     <button onclick="restoreHandwrittenLedger()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-1 rounded-lg transition flex items-center gap-1.5">
-                        <span>📒 खाता पाना (२०६३–२०८३) पुनः लोड</span>
+                        <span>📒 खाता पाना (२०५५–<span class="cur-bs-year">२०८३</span>) पुनः लोड</span>
                     </button>
                 </div>
 
@@ -770,7 +772,7 @@
                         <input type="text" id="borrower-phone" placeholder="उदाहरण: ९८४८xxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
                     </div>
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">बुबा / पतिको नाम (मेमोका लागि)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">बुबा / पतिको नाम (तमसुकका लागि)</label>
                     <input type="text" id="father-name" placeholder="उदाहरण: अर्जुन धामी" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
                 </div>
                 <div class="sm:col-span-2">
@@ -780,7 +782,7 @@
                     </select>
                 </div>
                 <label class="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
-                    <input type="checkbox" id="memo-after-save" checked class="w-4 h-4"> नयाँ सापटी सेभ गरेपछि मेमो PDF डाउनलोड गर्नुहोस्
+                    <input type="checkbox" id="memo-after-save" class="w-4 h-4"> नयाँ सापटी सेभ गरेपछि तमसुक PDF पनि डाउनलोड गर्नुहोस् (चाहिएमा मात्र)
                 </label>
                 </div>
 
@@ -1091,7 +1093,7 @@
                 <button onclick="closeStatementModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50">
                     बन्द गर्नुहोस्
                 </button>
-                <button onclick="downloadMemoPdf(loans.find(l => l.id === currentStatementLoanId))" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow">📄 मेमो PDF</button>
+                <button onclick="downloadMemoPdf(loans.find(l => l.id === currentStatementLoanId))" style="color:#000;" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 font-bold text-xs sm:text-sm shadow">📄 तमसुक PDF</button>
                 <button onclick="triggerStatementPrint()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow flex items-center gap-2">
                     <span>🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</span>
                 </button>
@@ -1487,7 +1489,7 @@
         /**
          * 2. DILASAINI RURAL MUNICIPALITY (BAITADI) WARDS & ACCURATE VILLAGE MAPPING
          */
-        const DEFAULT_DILASAINI_LOCATIONS = [
+        const LEGACY_DILASAINI_LOCATIONS = [
             { id: 'dil-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'कोटपेटरा / बसन्तपुर', isDefault: true },
             { id: 'dil-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'गोकुलेश्वर / गाजरी / मल्लेख / परिगैरा', isDefault: true },
             { id: 'dil-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'पन्सेरा / चौरेगाडा', isDefault: true },
@@ -1497,7 +1499,119 @@
             { id: 'dil-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'रुद्रेश्वर / ढाण / मनेकुडा / डुडरा / रतनकाडा', isDefault: true }
         ];
 
-        const STORAGE_LOANS_KEY = 'dilasaini_nepali_loans_v9';
+        // Ward-wise villages / tols of Dilasaini Gaupalika (as supplied by the owner)
+        const DEFAULT_DILASAINI_LOCATIONS = [
+            { id: 'dv-1-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'रुद्रेश्वर', isDefault: true },
+            { id: 'dv-1-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'सेरा', isDefault: true },
+            { id: 'dv-1-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'सिमार', isDefault: true },
+            { id: 'dv-1-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'कालागाउँ', isDefault: true },
+            { id: 'dv-1-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'बासुलिङ', isDefault: true },
+            { id: 'dv-1-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'तल्लो गाउँ', isDefault: true },
+            { id: 'dv-1-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'उपल्लो गाउँ', isDefault: true },
+            { id: 'dv-1-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'भण्डारीगाउँ', isDefault: true },
+            { id: 'dv-1-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'जोशीगाउँ', isDefault: true },
+            { id: 'dv-1-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'धामीगाउँ', isDefault: true },
+            { id: 'dv-1-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'रावतगाउँ', isDefault: true },
+            { id: 'dv-1-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'साउदगाउँ', isDefault: true },
+            { id: 'dv-1-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'कोट', isDefault: true },
+            { id: 'dv-1-14', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'काँडा', isDefault: true },
+            { id: 'dv-1-15', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'गैरा', isDefault: true },
+            { id: 'dv-1-16', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'बुढागाउँ', isDefault: true },
+            { id: 'dv-1-17', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'पातल', isDefault: true },
+            { id: 'dv-1-18', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'ओखडानी', isDefault: true },
+            { id: 'dv-1-19', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '१', village: 'खोलाखेत', isDefault: true },
+            { id: 'dv-2-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'गन्ना', isDefault: true },
+            { id: 'dv-2-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'छिपडा', isDefault: true },
+            { id: 'dv-2-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'बगडी', isDefault: true },
+            { id: 'dv-2-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'दुर्गास्थान', isDefault: true },
+            { id: 'dv-2-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'भट्टगाउँ', isDefault: true },
+            { id: 'dv-2-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'पन्तगाउँ', isDefault: true },
+            { id: 'dv-2-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'जोशीटोल', isDefault: true },
+            { id: 'dv-2-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'बोहरागाउँ', isDefault: true },
+            { id: 'dv-2-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'ऐरीगाउँ', isDefault: true },
+            { id: 'dv-2-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'साउदटोल', isDefault: true },
+            { id: 'dv-2-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'चौड', isDefault: true },
+            { id: 'dv-2-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'बडालगाउँ', isDefault: true },
+            { id: 'dv-2-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'सिमार', isDefault: true },
+            { id: 'dv-2-14', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '२', village: 'धौलाडी', isDefault: true },
+            { id: 'dv-3-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'गोकुलेश्वर बजार', isDefault: true },
+            { id: 'dv-3-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'पन्सेरा', isDefault: true },
+            { id: 'dv-3-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'बागा', isDefault: true },
+            { id: 'dv-3-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'न्वाघर', isDefault: true },
+            { id: 'dv-3-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'दमार', isDefault: true },
+            { id: 'dv-3-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'चौसेरा', isDefault: true },
+            { id: 'dv-3-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'सिमार', isDefault: true },
+            { id: 'dv-3-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'छचोडा', isDefault: true },
+            { id: 'dv-3-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'चमेली', isDefault: true },
+            { id: 'dv-3-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'चनौटे', isDefault: true },
+            { id: 'dv-3-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'बोहरागाउँ', isDefault: true },
+            { id: 'dv-3-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'नाथटोल', isDefault: true },
+            { id: 'dv-3-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'दमाईटोल', isDefault: true },
+            { id: 'dv-3-14', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'सार्कीटोल', isDefault: true },
+            { id: 'dv-3-15', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'भुलगाउँ', isDefault: true },
+            { id: 'dv-3-16', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'विष्टगाउँ', isDefault: true },
+            { id: 'dv-3-17', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '३', village: 'बसपार्क क्षेत्र', isDefault: true },
+            { id: 'dv-4-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'मठैराज', isDefault: true },
+            { id: 'dv-4-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'भण्डारीगाउँ', isDefault: true },
+            { id: 'dv-4-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'काफलगैरा', isDefault: true },
+            { id: 'dv-4-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'बलाली', isDefault: true },
+            { id: 'dv-4-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'डाँडागाउँ', isDefault: true },
+            { id: 'dv-4-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'साउदगाउँ', isDefault: true },
+            { id: 'dv-4-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'बोहराटोल', isDefault: true },
+            { id: 'dv-4-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'जोशीगाउँ', isDefault: true },
+            { id: 'dv-4-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'धामीटोल', isDefault: true },
+            { id: 'dv-4-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'ऐरीगाउँ', isDefault: true },
+            { id: 'dv-4-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'खातीगाउँ', isDefault: true },
+            { id: 'dv-4-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'सिमार', isDefault: true },
+            { id: 'dv-4-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'लेक', isDefault: true },
+            { id: 'dv-4-14', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'देउलेख', isDefault: true },
+            { id: 'dv-4-15', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'बगड', isDefault: true },
+            { id: 'dv-4-16', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '४', village: 'बुढाटोल', isDefault: true },
+            { id: 'dv-5-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'कोटपेटरा', isDefault: true },
+            { id: 'dv-5-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'हरिनगर', isDefault: true },
+            { id: 'dv-5-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'बिनासौँ', isDefault: true },
+            { id: 'dv-5-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'नगतडी', isDefault: true },
+            { id: 'dv-5-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'औल', isDefault: true },
+            { id: 'dv-5-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'लामिछानेगाउँ', isDefault: true },
+            { id: 'dv-5-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'भट्टटोल', isDefault: true },
+            { id: 'dv-5-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'जोशीटोल', isDefault: true },
+            { id: 'dv-5-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'धामीगाउँ', isDefault: true },
+            { id: 'dv-5-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'साउदटोल', isDefault: true },
+            { id: 'dv-5-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'सार्कीटोल', isDefault: true },
+            { id: 'dv-5-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'कामीटोल', isDefault: true },
+            { id: 'dv-5-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'चनौटे', isDefault: true },
+            { id: 'dv-5-14', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'गडी', isDefault: true },
+            { id: 'dv-5-15', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'काँडा', isDefault: true },
+            { id: 'dv-5-16', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '५', village: 'पातल', isDefault: true },
+            { id: 'dv-6-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'बाङ्गाबगर', isDefault: true },
+            { id: 'dv-6-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'चौसेरा', isDefault: true },
+            { id: 'dv-6-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'धौलाडी', isDefault: true },
+            { id: 'dv-6-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'काँडा', isDefault: true },
+            { id: 'dv-6-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'गोकुलेश्वर', isDefault: true },
+            { id: 'dv-6-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'ऐरीटोल', isDefault: true },
+            { id: 'dv-6-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'बोहराटोल', isDefault: true },
+            { id: 'dv-6-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'भुलटोल', isDefault: true },
+            { id: 'dv-6-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'ओडटोल', isDefault: true },
+            { id: 'dv-6-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'दमाईटोल', isDefault: true },
+            { id: 'dv-6-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'बगर', isDefault: true },
+            { id: 'dv-6-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'सिमार', isDefault: true },
+            { id: 'dv-6-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '६', village: 'चनौटे', isDefault: true },
+            { id: 'dv-7-1', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'धामीगाउँ', isDefault: true },
+            { id: 'dv-7-2', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'ढाँड', isDefault: true },
+            { id: 'dv-7-3', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'सल्लेरी', isDefault: true },
+            { id: 'dv-7-4', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'भुल्यौडा', isDefault: true },
+            { id: 'dv-7-5', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'सिमखेत', isDefault: true },
+            { id: 'dv-7-6', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'लेक', isDefault: true },
+            { id: 'dv-7-7', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'बोहरागाउँ', isDefault: true },
+            { id: 'dv-7-8', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'साउदगाउँ', isDefault: true },
+            { id: 'dv-7-9', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'बुढागाउँ', isDefault: true },
+            { id: 'dv-7-10', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'काँडा', isDefault: true },
+            { id: 'dv-7-11', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'गैरा', isDefault: true },
+            { id: 'dv-7-12', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'देउलेख', isDefault: true },
+            { id: 'dv-7-13', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'खातीटोल', isDefault: true },
+            { id: 'dv-7-14', municipality: 'डिलासैनी गाउँपालिका, बैतडी', ward: '७', village: 'पातल', isDefault: true }
+        ];
+const STORAGE_LOANS_KEY = 'dilasaini_nepali_loans_v9';
         const STORAGE_LOCATIONS_KEY = 'dilasaini_custom_locations_v9';
         const IDB_NAME = 'DilasainiSapatiOfflineDB';
         const IDB_STORE = 'appStateStore';
@@ -1617,20 +1731,126 @@ const LEDGER_BOOK_RECORDS = [
         function restoreHandwrittenLedger() {
             openConfirmModal(
                 'हस्तलिखित खाता विवरण पुनः लोड गर्नुहोस्',
-                'के तपाईं सबै हस्तलिखित खाता र तमसुकका (वि.सं. २०६३ देखि २०८३ सम्मका) नाम र विवरणहरू पुनः लोड गर्न चाहनुहुन्छ?',
+                `के तपाईं सबै हस्तलिखित खाता र तमसुकका (वि.सं. २०५५ देखि ${toNepaliDigits(TODAY_BS.year)} सम्मका) नाम र विवरणहरू पुनः लोड गर्न चाहनुहुन्छ?`,
                 () => {
                     customLocations = [];
                     loans = createSampleLoans();
                     saveAppStateAsync();
                     populateLocationDropdowns();
                     renderDashboard();
-                    showToast('वि.सं. २०६३ देखि २०८३ सम्मका सबै खाता विवरण लोड गरियो।');
+                    showToast(`वि.सं. २०५५ देखि ${toNepaliDigits(TODAY_BS.year)} सम्मका सबै खाता विवरण लोड गरियो।`);
                 }
             );
         }
 
+        // Village / tol names must not contain the ward number (e.g. "ढाण (वडा नं. ७)" -> "ढाण")
+        function cleanVillageName(v) {
+            let t = String(v == null ? '' : v);
+            t = t.replace(/[\(\[]?\s*(वडा|वार्ड|ward)\s*(नं\.?|नम्बर|न\.)?\s*[०-९0-9]+\s*((?:को|का|मा)(?![\u0900-\u097F]))?\s*[\)\]]?/gi, ' ');
+            t = t.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/^[\s,\-–\/]+|[\s,\-–\/]+$/g, '').trim();
+            return t;
+        }
+
+        // Clean the "(village)" part of an address label, also repairing stray brackets like "(ढाण))"
+        function cleanLocationLabel(lbl) {
+            const t = String(lbl == null ? '' : lbl).trim();
+            const m = t.match(/^([^(]*)\((.*)\)+\s*$/);
+            if (!m) return t;
+            let inner = cleanVillageName(m[2]);
+            const open = (inner.match(/\(/g) || []).length;
+            let close = (inner.match(/\)/g) || []).length;
+            while (close > open && /\)\s*$/.test(inner)) { inner = inner.replace(/\)\s*$/, ''); close--; }
+            inner = inner.replace(/\(\s*$/, '').trim();
+            return inner ? (m[1] + '(' + inner + ')') : m[1].replace(/[\s\-–]+$/, '');
+        }
+
+        // Clean already saved names (custom places + loan address labels)
+        function sanitizeLocationNames() {
+            let changed = false;
+            customLocations.forEach(l => {
+                const c = cleanVillageName(l.village);
+                if (c && c !== l.village) { l.village = c; changed = true; }
+            });
+            loans.forEach(loan => {
+                const lbl = String(loan.locationLabel || '');
+                const nl = cleanLocationLabel(lbl);
+                if (nl !== lbl) { loan.locationLabel = nl; changed = true; }
+            });
+            if (changed) { try { saveAppStateAsync(); } catch (e) {} }
+        }
+
         function getAllLocations() {
-            return [...DEFAULT_DILASAINI_LOCATIONS, ...customLocations];
+            let legacy = [];
+            try {
+                const used = new Set(loans.map(l => l.locationId));
+                legacy = LEGACY_DILASAINI_LOCATIONS.filter(l => used.has(l.id));
+            } catch (e) { legacy = []; }
+            return [...DEFAULT_DILASAINI_LOCATIONS, ...legacy, ...customLocations].map(l => ({ ...l, village: cleanVillageName(l.village) }));
+        }
+
+
+        /* Read the कैफियत / तमसुक विवरण of each loan and fill in the village (gau/tol) + ward from the list */
+        function guessLocationFromNotes(loan) {
+            const notes = String(loan.notes || '');
+            if (!notes.trim()) return null;
+            const all = DEFAULT_DILASAINI_LOCATIONS;
+            const names = [...new Set(all.map(l => l.village))].sort((a, b) => b.length - a.length);
+            const t = ' ' + notes.replace(/[\/,•:;()\-–।.|\n]/g, ' ').replace(/\s+/g, ' ') + ' ';
+            const SUF = ['', 'को', 'का', 'की', 'मा', 'बाट', 'ले', 'सँग', 'वाट'];
+            let best = null;
+            names.forEach(nm => {
+                SUF.forEach(sf => {
+                    const idx = t.indexOf(' ' + nm + sf + ' ');
+                    if (idx === -1) return;
+                    if (!best || idx < best.idx || (idx === best.idx && nm.length > best.name.length)) best = { name: nm, idx };
+                });
+            });
+            if (!best) return null;
+            const cands = all.filter(l => l.village === best.name);
+            let chosen = null;
+            const wm = notes.match(/वडा\s*नं\.?\s*([०-९0-9]+)/);
+            if (wm) {
+                const w = ndig(wm[1]);
+                chosen = cands.find(l => ndig(l.ward) === w) || null;
+            }
+            if (!chosen) {
+                const cur = getAllLocations().find(l => l.id === loan.locationId);
+                if (cur) chosen = cands.find(l => ndig(l.ward) === ndig(cur.ward)) || null;
+            }
+            if (!chosen && cands.length === 1) chosen = cands[0];
+            return chosen;
+        }
+
+        function matchLocationsFromNotes() {
+            const changes = [];
+            let skipped = 0;
+            loans.forEach(loan => {
+                const cur = getAllLocations().find(l => l.id === loan.locationId);
+                const isOldStyle = !cur || String(loan.locationId || '').startsWith('dil-');
+                if (!isOldStyle) return;
+                const guess = guessLocationFromNotes(loan);
+                if (guess) changes.push({ loan, guess });
+                else if (String(loan.notes || '').trim()) skipped++;
+            });
+            if (changes.length === 0) {
+                showToast('कैफियतमा मिल्ने गाउँ/टोल भेटिएन' + (skipped ? ` (${toNepaliDigits(skipped)} खाता नमिलेको)` : '') + '।', true);
+                return;
+            }
+            const ex = changes.slice(0, 3).map(c => `${c.loan.borrowerName} → वडा ${toNepaliDigits(ndig(c.guess.ward))}, ${c.guess.village}`).join(' • ');
+            openConfirmModal(
+                'कैफियतबाट गाउँ/टोल मिलाउने?',
+                `${toNepaliDigits(changes.length)} खाताको कैफियत हेरेर गाउँ/टोल र वडा मिलाइनेछ` + (skipped ? ` (${toNepaliDigits(skipped)} खाता नमिल्ने, जस्ताको तस्तै रहन्छ)` : '') + `। उदाहरण: ${ex}`,
+                async () => {
+                    changes.forEach(c => {
+                        c.loan.locationId = c.guess.id;
+                        c.loan.locationLabel = formatLocationText(c.guess);
+                    });
+                    await saveAppStateAsync();
+                    populateLocationDropdowns();
+                    renderDashboard();
+                    showToast(`${toNepaliDigits(changes.length)} खाताको गाउँ/टोल मिलाइयो।`);
+                }
+            );
         }
 
         function formatLocationText(loc) {
@@ -1786,7 +2006,7 @@ const LEDGER_BOOK_RECORDS = [
             const m = document.getElementById('tools-menu');
             const o = document.getElementById('tools-menu-overlay');
             const b = document.getElementById('tools-menu-btn');
-            if (m) { m.style.transform = 'translateX(-100%)'; m.style.visibility = 'hidden'; }
+            if (m) { m.style.transform = 'translateX(100%)'; m.style.visibility = 'hidden'; }
             if (o) o.style.display = 'none';
             if (b) b.setAttribute('aria-expanded', 'false');
         }
@@ -2118,7 +2338,6 @@ const LEDGER_BOOK_RECORDS = [
                 if (cur) lines.push(cur);
                 let ry = TOP + STEP;
                 lines.forEach(t => { g.fillText(t, 70, ry - 16); ry += STEP; });
-                g.fillText('शुभम् ------', 70, ry - 16); ry += STEP;
                 g.fillText('नाम: ' + loan.borrowerName, 300, ry - 16); ry += STEP * 2;
                 g.font = 'bold 40px ' + FONT;
                 g.fillText('रकम दिने (साहु): ' + LENDER_NAME, 70, ry - 16);
@@ -2134,10 +2353,10 @@ const LEDGER_BOOK_RECORDS = [
                 const blob = jpegToPdfBlob(c.toDataURL('image/jpeg', 0.92), W, H);
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = pdfFileBase(loan.borrowerName, 'ऋण निकालेको') + '.pdf';
+                a.download = pdfFileBase(loan.borrowerName, 'तमसुक') + '.pdf';
                 document.body.appendChild(a); a.click();
                 setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-                showToast('मेमो PDF डाउनलोड भयो।');
+                showToast('तमसुक PDF डाउनलोड भयो।');
             } catch (err) {
                 showToast('PDF बनाउन सकिएन: ' + err.message, true);
             }
@@ -2372,6 +2591,7 @@ const LEDGER_BOOK_RECORDS = [
             } else {
                 topEl.value = lowerEl.value;
             }
+            captureSearchStart();
         }
 
         function triggerUpperSearchResultsOnly() {
@@ -2379,11 +2599,14 @@ const LEDGER_BOOK_RECORDS = [
             isSearchResultsOnlyMode = true;
             visibleCardsLimit = 60;
             renderDashboard();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function exitSearchResultsOnlyMode() {
             isSearchResultsOnlyMode = false;
+            const t = document.getElementById('search-input');
+            const l = document.getElementById('search-input-lower');
+            if (t) t.value = '';
+            if (l) l.value = '';
             renderDashboard();
         }
 
@@ -2404,6 +2627,348 @@ const LEDGER_BOOK_RECORDS = [
                 renderDashboard();
             }, 150);
         }
+
+        /* Remember where the person was scrolled before a search, and go back there afterwards */
+        let __searchActive = false, __preSearchY = 0, __preSearchLimit = 60, __lastSearchKey = '|0';
+        function __currentQuery() {
+            const a = document.getElementById('search-input'), b = document.getElementById('search-input-lower');
+            return ((a && a.value) || (b && b.value) || '').trim();
+        }
+        function captureSearchStart() {
+            if (!__searchActive && __currentQuery() !== '') {
+                __searchActive = true;
+                __preSearchY = window.scrollY;
+                __preSearchLimit = visibleCardsLimit;
+            }
+        }
+        const __origRenderDashboard = renderDashboard;
+        renderDashboard = function () {
+            const y = window.scrollY;
+            const nowActive = __currentQuery() !== '' || isSearchResultsOnlyMode;
+            if (nowActive && !__searchActive) { __searchActive = true; __preSearchY = y; __preSearchLimit = visibleCardsLimit; }
+            let target = y;
+            if (!nowActive && __searchActive) {
+                __searchActive = false;
+                target = __preSearchY;
+                visibleCardsLimit = Math.max(visibleCardsLimit, __preSearchLimit);
+            }
+            sanitizeLocationNames();
+            const r = __origRenderDashboard.apply(this, arguments);
+            document.querySelectorAll('.cur-bs-year').forEach(e => { e.textContent = toNepaliDigits(TODAY_BS.year); });
+            // A new search: jump straight to the first matching name
+            const key = __currentQuery() + '|' + (isSearchResultsOnlyMode ? '1' : '0');
+            if (nowActive && __currentQuery() !== '' && key !== __lastSearchKey) {
+                const banner = document.getElementById('search-only-banner');
+                const ref = (banner && !banner.classList.contains('hidden')) ? banner : document.getElementById('loans-container');
+                const hdr = document.getElementById('app-header');
+                if (ref) target = Math.max(0, ref.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 8);
+            }
+            __lastSearchKey = key;
+            window.scrollTo(0, target);
+            requestAnimationFrame(() => window.scrollTo(0, target));
+            return r;
+        };
+
+        /* Header height -> used by sticky borrower names */
+        function updateHeaderHeightVar() {
+            const h = document.getElementById('app-header');
+            if (h) document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+        }
+        window.addEventListener('resize', updateHeaderHeightVar);
+        window.addEventListener('load', updateHeaderHeightVar);
+        setTimeout(updateHeaderHeightVar, 300);
+
+
+        /* ---- Voice summary of a person's account (Nepali) ---- */
+        let __speakingLoanId = null;
+        const __DIGIT_WORDS = ['शून्य', 'एक', 'दुई', 'तीन', 'चार', 'पाँच', 'छ', 'सात', 'आठ', 'नौ'];
+
+        // numbers -> Nepali words so the voice reads them naturally
+        function numWords(n) {
+            const str = String(n == null ? '' : n).replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c));
+            if (str.includes('.')) {
+                const [i, f] = str.split('.');
+                return convertIntegerToNepaliWords(parseInt(i, 10) || 0) + ' दशमलव ' + f.split('').map(d => __DIGIT_WORDS[parseInt(d, 10)] || '').join(' ');
+            }
+            const v = parseInt(str, 10);
+            return isNaN(v) ? str : (v === 0 ? 'शून्य' : convertIntegerToNepaliWords(v));
+        }
+        function dateWords(b) {
+            return numWords(b.year) + ' साल ' + BS_MONTHS[b.month - 1] + ' ' + numWords(b.day) + ' गते';
+        }
+
+        function buildLoanSpeechText(loan) {
+            const calc = calculateLoanInterest(loan, calcRefBs);
+            const isSettled = loan.status === 'settled';
+            const loc = getAllLocations().find(l => l.id === loan.locationId);
+            const parts = [];
+            parts.push(loan.borrowerName + (loan.fatherName ? ', ' + loan.fatherName + 'को ' + (loan.fatherRelation || 'छोरा') : '') + '।');
+            if (loc) parts.push('ठेगाना, डिलासैनी गाउँपालिका, वडा नम्बर ' + numWords(ndig(loc.ward)) + ', ' + loc.village + '।');
+            const rate = loan.interestType === 'monthly_sayakada'
+                ? 'सयकडा ' + numWords(loan.interestRate) + ' रुपैयाँ मासिक'
+                : 'वार्षिक ' + numWords(loan.interestRate) + ' प्रतिशत';
+            if (loan.loanDateBs) {
+                parts.push(dateWords(loan.loanDateBs) + 'मा ' + numWords(Math.round(loan.principal)) + ' रुपैयाँ सापटी लिएको, ' + rate + ' ब्याजमा।');
+            }
+            if (isSettled) {
+                parts.push('यो खाता चुक्ता भइसकेको छ।');
+            } else {
+                // १) कति वर्ष भयो
+                if (!calc.duration.isFuture) {
+                    const d = calc.duration;
+                    const bits = [];
+                    if (d.years > 0) bits.push(numWords(d.years) + ' वर्ष');
+                    if (d.months > 0) bits.push(numWords(d.months) + ' महिना');
+                    if (d.days > 0 || bits.length === 0) bits.push(numWords(d.days) + ' दिन');
+                    parts.push('सापटी लिएको ' + bits.join(' ') + ' भयो।');
+                    // २) त्यति अवधिको ब्याज
+                    parts.push('त्यति अवधिको जम्मा ब्याज ' + numWords(Math.round(calc.rawInterest)) + ' रुपैयाँ हुन्छ।');
+                }
+                // ३) यो वर्षसम्मको ब्याज तिरेको छ कि छैन
+                const applicable = getLoanInterestYears(loan);
+                const paidList = (Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : []).filter(y => applicable.includes(y));
+                const unpaidList = applicable.filter(y => !paidList.includes(y));
+                const thisYr = calcRefBs.year;
+                if (applicable.length > 0) {
+                    if (unpaidList.length === 0) {
+                        parts.push('यो वर्षसम्मको ब्याज तिरिसकेको छ।');
+                    } else if (paidList.length === 0) {
+                        parts.push('यो वर्षसम्मको ब्याज अहिलेसम्म तिरेको छैन।');
+                    } else {
+                        parts.push(numWords(paidList.length) + ' वर्षको ब्याज तिरेको छ, तर ' + numWords(unpaidList.length) + ' वर्षको ब्याज तिर्न बाँकी छ।');
+                    }
+                    if (!paidList.includes(thisYr) && applicable.includes(thisYr)) {
+                        parts.push('वि.सं. ' + numWords(thisYr) + ' को ब्याज तिरेको छैन।');
+                    }
+                }
+                if (calc.extraInterestPaid > 0) parts.push('ब्याज बापत ' + numWords(Math.round(calc.extraInterestPaid)) + ' रुपैयाँ अरू तिरिसकेको छ।');
+                parts.push('अहिले पाकेको बाँकी ब्याज ' + numWords(Math.round(calc.interest)) + ' रुपैयाँ।');
+                parts.push('साँवा सहित जम्मा ' + numWords(Math.round(calc.totalPayable)) + ' रुपैयाँ तिर्न बाँकी छ।');
+            }
+            if (loan.phone) {
+                const digits = String(loan.phone).replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)).replace(/\D/g, '');
+                parts.push('फोन नम्बर ' + digits.split('').map(d => __DIGIT_WORDS[parseInt(d, 10)]).join(', ') + '।');
+            }
+            return parts.join(' ');
+        }
+
+        /* voice choice + preferences */
+        function getTtsPrefs() { try { return JSON.parse(localStorage.getItem('tts_prefs') || '{}') || {}; } catch (e) { return {}; } }
+        function saveTtsPrefs(p) { try { localStorage.setItem('tts_prefs', JSON.stringify(p)); } catch (e) {} }
+        function rankVoice(v) {
+            const l = (v.lang || '').toLowerCase().replace('_', '-'), n = (v.name || '').toLowerCase();
+            let sc;
+            if (l.startsWith('ne')) sc = 100; else if (l.startsWith('hi')) sc = 60; else if (l === 'en-in') sc = 20; else return -1;
+            if (/google|neural|natural|online|wavenet|enhanced|premium|studio/.test(n)) sc += 15;
+            if (v.localService === false) sc += 10;
+            return sc;
+        }
+        function rankedVoices() {
+            const vs = (window.speechSynthesis && window.speechSynthesis.getVoices()) || [];
+            return vs.map(v => [rankVoice(v), v]).filter(x => x[0] >= 0).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+        }
+        function pickVoice() {
+            const prefs = getTtsPrefs();
+            const vs = (window.speechSynthesis && window.speechSynthesis.getVoices()) || [];
+            if (prefs.voice) { const f = vs.find(v => v.name === prefs.voice); if (f) return f; }
+            const r = rankedVoices();
+            return r.length ? r[0] : null;
+        }
+
+        function stopSpeaking() {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            __speakingLoanId = null;
+            document.querySelectorAll('.speak-btn.speaking').forEach(b => { b.classList.remove('speaking'); b.textContent = '🔊'; });
+        }
+
+        // Speak text sentence by sentence (natural pauses, avoids browsers cutting long speech)
+        function speakText(text, onDone) {
+            const prefs = getTtsPrefs();
+            const voice = pickVoice();
+            const chunks = String(text).split('।').map(t => t.trim()).filter(Boolean);
+            chunks.forEach((c, i) => {
+                const u = new SpeechSynthesisUtterance(c + (i < chunks.length - 1 ? '।' : ''));
+                if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'ne-NP'; }
+                u.rate = prefs.rate || 0.95;
+                u.pitch = prefs.pitch || 1;
+                u.volume = 1;
+                if (i === chunks.length - 1) u.onend = () => { if (onDone) onDone(); };
+                u.onerror = (ev) => { if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return; if (onDone) onDone(); };
+                window.speechSynthesis.speak(u);
+            });
+            return voice;
+        }
+
+        function speakLoan(loanId) {
+            if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+                showToast('यो ब्राउजरमा आवाज सुविधा उपलब्ध छैन।', true);
+                return;
+            }
+            if (__speakingLoanId === loanId) { stopSpeaking(); return; }
+            stopSpeaking();
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            __speakingLoanId = loanId;
+            document.querySelectorAll('.speak-btn[data-speak="' + loanId + '"]').forEach(b => { b.classList.add('speaking'); b.textContent = '⏹️'; });
+            const voice = speakText(buildLoanSpeechText(loan), () => { if (__speakingLoanId === loanId) stopSpeaking(); });
+            if (!voice) showToast('नेपाली/हिन्दी आवाज भेटिएन। ☰ → 🎙️ आवाज सेटिङ हेर्नुहोस्।');
+            else if (!/^ne/i.test(voice.lang)) showToast('नेपाली आवाज छैन, ' + voice.name + ' प्रयोग भयो। ☰ → 🎙️ आवाज सेटिङ मा छान्न सकिन्छ।');
+        }
+
+        function closeVoiceSettings() {
+            const m = document.getElementById('tts-modal');
+            if (m) m.remove();
+            stopSpeaking();
+        }
+
+        function openVoiceSettings() {
+            if (!('speechSynthesis' in window)) { showToast('यो ब्राउजरमा आवाज सुविधा उपलब्ध छैन।', true); return; }
+            closeVoiceSettings();
+            const prefs = getTtsPrefs();
+            const cur = pickVoice();
+            const list = rankedVoices();
+            const wrap = document.createElement('div');
+            wrap.id = 'tts-modal';
+            wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;';
+            const opts = list.length
+                ? list.map(v => `<option value="${escapeHtml(v.name)}" ${cur && cur.name === v.name ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})${v.localService === false ? ' ☁' : ''}</option>`).join('')
+                : '<option value="">नेपाली/हिन्दी आवाज भेटिएन</option>';
+            wrap.innerHTML = `
+                <div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:13px;color:#1e293b;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <b style="font-size:15px;color:#064e3b;">🎙️ आवाज सेटिङ</b>
+                        <button type="button" onclick="closeVoiceSettings()" style="border:0;background:none;font-size:18px;cursor:pointer;">✕</button>
+                    </div>
+                    <label style="font-weight:700;">आवाज छान्नुहोस्</label>
+                    <select id="tts-voice" style="width:100%;margin:4px 0 10px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;">${opts}</select>
+                    <label style="font-weight:700;">बोल्ने गति: <span id="tts-rate-v">${(prefs.rate || 0.95).toFixed(2)}</span></label>
+                    <input id="tts-rate" type="range" min="0.6" max="1.3" step="0.05" value="${prefs.rate || 0.95}" style="width:100%;margin:4px 0 10px;" oninput="document.getElementById('tts-rate-v').textContent=parseFloat(this.value).toFixed(2)">
+                    <label style="font-weight:700;">स्वर (पिच): <span id="tts-pitch-v">${(prefs.pitch || 1).toFixed(2)}</span></label>
+                    <input id="tts-pitch" type="range" min="0.7" max="1.3" step="0.05" value="${prefs.pitch || 1}" style="width:100%;margin:4px 0 12px;" oninput="document.getElementById('tts-pitch-v').textContent=parseFloat(this.value).toFixed(2)">
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" onclick="testVoiceSettings()" style="flex:1;padding:9px;border-radius:10px;border:1px solid #a7f3d0;background:#ecfdf5;font-weight:700;cursor:pointer;">▶ परीक्षण</button>
+                        <button type="button" onclick="saveVoiceSettings()" style="flex:1;padding:9px;border-radius:10px;border:0;background:#047857;color:#fff;font-weight:700;cursor:pointer;">सेभ गर्नुहोस्</button>
+                    </div>
+                    <p style="margin-top:10px;font-size:11px;color:#64748b;">☁ चिनो भएका आवाज इन्टरनेटबाट आउँछन् र प्रायः बढी प्राकृतिक हुन्छन्। राम्रो नेपाली आवाजको लागि फोनको Settings → Text-to-speech मा Google को नेपाली आवाज थप्नुहोस्।</p>
+                </div>`;
+            wrap.addEventListener('click', e => { if (e.target === wrap) closeVoiceSettings(); });
+            document.body.appendChild(wrap);
+        }
+
+        function __readVoiceForm() {
+            return {
+                voice: (document.getElementById('tts-voice') || {}).value || '',
+                rate: parseFloat((document.getElementById('tts-rate') || {}).value) || 0.95,
+                pitch: parseFloat((document.getElementById('tts-pitch') || {}).value) || 1
+            };
+        }
+        function testVoiceSettings() {
+            const old = getTtsPrefs();
+            saveTtsPrefs(__readVoiceForm());
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            speakText('नमस्ते। यो खाताको विवरण यसरी सुनाइनेछ। पाकेको ब्याज एक हजार दुई सय पचास रुपैयाँ।');
+            saveTtsPrefs(old);
+        }
+        function saveVoiceSettings() {
+            saveTtsPrefs(__readVoiceForm());
+            closeVoiceSettings();
+            showToast('आवाज सेटिङ सेभ भयो।');
+        }
+        if ('speechSynthesis' in window) { window.speechSynthesis.onvoiceschanged = () => {}; }
+
+        /* ---- Nepali voice typing (🎤) : prefers on-device recognition, falls back to online ---- */
+        (function () {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const IDS = ['search-input','search-input-lower','borrower-name','father-name','borrower-phone','loan-principal','interest-rate','new-loc-village','loan-notes','qc-principal','qc-rate','qc-years','qc-months','qc-days'];
+            const NUMERIC = new Set(['borrower-phone','loan-principal','interest-rate','qc-principal','qc-rate','qc-years','qc-months','qc-days']);
+            let active = null;
+            function toast(m, e) { try { showToast(m, !!e); } catch (_) { alert(m); } }
+            function nepDigitsToAscii(t) { return t.replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)); }
+            function stop() { if (active) { try { active.rec.stop(); } catch (_) {} } }
+            function askMicPopup() {
+                return new Promise(resolve => {
+                    const o = document.createElement('div');
+                    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+                    o.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:340px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px">'
+                        + '<div style="font-size:34px;text-align:center">🎤</div>'
+                        + '<b style="display:block;text-align:center;font-size:16px;color:#064e3b;margin:4px 0 8px">माइक्रोफोनको अनुमति चाहिन्छ</b>'
+                        + '<p style="color:#475569;line-height:1.5">बोलेर टाइप गर्न यो एपलाई माइक्रोफोन प्रयोग गर्न दिनुहोस्। अर्को सोधाइमा <b>"Allow / अनुमति दिनुहोस्"</b> थिच्नुहोस्।</p>'
+                        + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="vt-no" style="flex:1;padding:10px;border-radius:10px;background:#e2e8f0;font-weight:700">पछि</button>'
+                        + '<button type="button" id="vt-yes" style="flex:1;padding:10px;border-radius:10px;background:#047857;color:#fff;font-weight:700">अनुमति दिनुहोस्</button></div></div>';
+                    document.body.appendChild(o);
+                    o.querySelector('#vt-no').onclick = () => { o.remove(); resolve(false); };
+                    o.querySelector('#vt-yes').onclick = () => { o.remove(); resolve(true); };
+                });
+            }
+            let micOk = false;
+            async function ensureMic() {
+                if (micOk) return true;
+                try {
+                    if (navigator.permissions && navigator.permissions.query) {
+                        const st = await navigator.permissions.query({ name: 'microphone' });
+                        if (st.state === 'granted') { micOk = true; return true; }
+                        if (st.state === 'denied') { toast('माइक्रोफोन रोकिएको छ। ब्राउजरको 🔒 / ⋮ → साइट सेटिङ → माइक्रोफोन → Allow गर्नुहोस्।', true); return false; }
+                    }
+                } catch (_) {}
+                if (!(await askMicPopup())) return false;
+                if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast('यो ब्राउजर/पेजमा माइक्रोफोन अनुमति माग्न मिल्दैन। फाइललाई https वेबसाइटमा राख्नुहोस्।', true); return false; }
+                try { const ms = await navigator.mediaDevices.getUserMedia({ audio: true }); ms.getTracks().forEach(t => t.stop()); micOk = true; return true; }
+                catch (err) { toast('अनुमति दिइएन। ब्राउजर सेटिङ → साइट अनुमति → माइक्रोफोन खोल्नुहोस्।', true); return false; }
+            }
+            async function start(input, btn, forceOnline) {
+                if (!SR) { toast('यो ब्राउजरमा आवाजबाट टाइप गर्ने सुविधा छैन। Android मा Chrome प्रयोग गर्नुहोस्, वा किबोर्डको 🎤 थिच्नुहोस्।', true); return; }
+                if (active) { const same = active.btn === btn; stop(); if (same) return; }
+                // माइक्रोफोन अनुमति: पहिले एप भित्रको पपअप, अनि ब्राउजरको अनुमति पपअप
+                if (!(await ensureMic())) return;
+                const rec = new SR();
+                rec.lang = 'ne-NP'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = (input.tagName === 'TEXTAREA');
+                let mode = 'online';
+                if (!forceOnline && 'processLocally' in rec) {
+                    try {
+                        let ok = true;
+                        if (typeof SR.available === 'function') {
+                            const a = await SR.available({ langs: ['ne-NP'], processLocally: true });
+                            ok = (a === 'available' || a === 'readily');
+                            if (!ok && a !== 'unavailable' && typeof SR.install === 'function') { toast('नेपाली offline आवाज प्याक डाउनलोड हुँदैछ…'); try { await SR.install({ langs: ['ne-NP'], processLocally: true }); ok = true; } catch (_) { ok = false; } }
+                        }
+                        if (ok) { rec.processLocally = true; mode = 'offline'; }
+                    } catch (_) {}
+                }
+                rec.onresult = ev => {
+                    let t = Array.from(ev.results).map(r => r[0].transcript).join(' ').trim();
+                    if (NUMERIC.has(input.id)) { t = nepDigitsToAscii(t).replace(/[,\s]/g, '').replace(/[^0-9.]/g, ''); input.value = t; }
+                    else { input.value = (input.value ? input.value.trim() + ' ' : '') + t; }
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+                rec.onerror = ev => {
+                    if (mode === 'offline' && ['language-not-supported', 'service-not-allowed', 'network'].includes(ev.error)) { active = null; btn.classList.remove('vt-on'); start(input, btn, true); return; }
+                    if (ev.error === 'not-allowed') toast('माइक्रोफोनको अनुमति दिनुहोस्।', true);
+                    else if (ev.error === 'network') toast('इन्टरनेट छैन — offline नेपाली आवाज यो फोनमा उपलब्ध छैन। किबोर्डको 🎤 प्रयोग गर्नुहोस्।', true);
+                    else if (ev.error === 'language-not-supported') toast('यो ब्राउजरमा नेपाली आवाज समर्थित छैन।', true);
+                    else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('आवाज चिन्न सकिएन: ' + ev.error, true);
+                };
+                rec.onend = () => { btn.classList.remove('vt-on'); if (active && active.rec === rec) active = null; };
+                active = { rec, btn }; btn.classList.add('vt-on');
+                try { rec.start(); toast(mode === 'offline' ? '🎤 बोल्नुहोस् (offline)' : '🎤 बोल्नुहोस् (इन्टरनेट चाहिन्छ)'); } catch (e) { btn.classList.remove('vt-on'); active = null; }
+            }
+            function attach() {
+                const st = document.createElement('style');
+                st.textContent = '.vt-wrap{position:relative;display:block;width:100%;min-width:0;flex:1 1 auto}.vt-wrap>input{padding-right:2.6rem!important}.vt-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#ecfdf5;border:1px solid #a7f3d0;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}.hd-box>span,.fc-search>.fc-ico{z-index:3;pointer-events:none}.vt-wrap.vt-ta .vt-btn{top:8px;transform:none}.vt-btn.vt-on{background:#dc2626;border-color:#dc2626;animation:vtp 1s infinite}@keyframes vtp{50%{opacity:.55}}';
+                document.head.appendChild(st);
+                IDS.forEach(id => {
+                    const inp = document.getElementById(id);
+                    if (!inp || inp.dataset.vt) return;
+                    inp.dataset.vt = '1';
+                    const w = document.createElement('div'); w.className = 'vt-wrap' + (inp.tagName === 'TEXTAREA' ? ' vt-ta' : '');
+                    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'vt-btn'; b.textContent = '🎤'; b.title = 'बोलेर टाइप गर्नुहोस्';
+                    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); start(inp, b, false); });
+                    w.appendChild(b);
+                });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach();
+        })();
 
         function showMoreLoans() {
             visibleCardsLimit += 50;
@@ -2666,12 +3231,9 @@ const LEDGER_BOOK_RECORDS = [
 
             return `
                 <article class="rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${cardBorderClass}">
-                    <div>
-                        <!-- Top Row: Name, Badge & Actions -->
-                        <div class="flex items-start justify-between gap-3 mb-3">
-                            <div>
-                                <div class="flex flex-wrap items-center gap-2">
+                    <div class="loan-sticky ${isSettled ? 'is-settled' : ''}">
                                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3>
+                                    <button type="button" class="speak-btn no-print" data-speak="${loan.id}" onclick="speakLoan('${loan.id}')" title="यो व्यक्तिको विवरण नेपालीमा सुन्नुहोस्" aria-label="विवरण सुन्नुहोस्">🔊</button>
                                     ${isSettled ? `
                                         <span class="bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                                             ✓ चुक्ता भइसकेको
@@ -2685,7 +3247,11 @@ const LEDGER_BOOK_RECORDS = [
                                             सक्रिय खाता
                                         </span>
                                     `)}
-                                </div>
+                                                    </div>
+                    <div>
+                        <!-- Top Row: Name, Badge & Actions -->
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div>
                                 <div class="text-xs text-slate-600 mt-1 flex items-center gap-1.5">
                                     <span>📍 ${escapeHtml(loan.locationLabel)}</span>
                                 </div>
@@ -2874,7 +3440,7 @@ const LEDGER_BOOK_RECORDS = [
                 const found = getAllLocations().find(l => l.municipality === pm && ndig(l.ward) === wd && l.village === vg);
                 if (found) { locationId = found.id; }
                 else {
-                    const nl = { id: 'loc-' + Date.now(), municipality: pm, ward: wd, village: vg, isDefault: false };
+                    const nl = { id: 'loc-' + Date.now(), municipality: pm, ward: wd, village: cleanVillageName(vg), isDefault: false };
                     customLocations.push(nl);
                     locationId = nl.id;
                     populateLocationDropdowns();
@@ -3358,7 +3924,7 @@ const LEDGER_BOOK_RECORDS = [
                 const icon = isPaid ? '✓' : '○';
                 return `
                     <button type="button"
-                        onclick="toggleLoanPaidYear('${loan.id}', ${yr})"
+                        onclick="confirmToggleYear('${loan.id}', ${yr})"
                         title="${isPaid ? 'वि.सं. ' + toNepaliDigits(yr) + ' को ब्याज बुझाएको (हटाउन थिच्नुहोस्)' : 'वि.सं. ' + toNepaliDigits(yr) + ' को ब्याज बुझाएको चिन्ह लगाउनुहोस्'}"
                         class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold transition cursor-pointer ${btnClass}">
                         <span>${icon}</span>
@@ -3391,6 +3957,19 @@ const LEDGER_BOOK_RECORDS = [
                     ${paidLinesHtml}
                 </div>
             `;
+        }
+
+        function confirmToggleYear(loanId, year) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            const isPaid = Array.isArray(loan.paidInterestYears) && loan.paidInterestYears.includes(year);
+            const ld = loan.loanDateBs;
+            const dateTxt = ld ? formatBsDate({ year: year, month: ld.month, day: ld.day }) : ('वि.सं. ' + toNepaliDigits(year));
+            if (isPaid) {
+                openConfirmModal('ब्याज चिन्ह हटाउने?', `${loan.borrowerName}: ${dateTxt} सम्मको ब्याज बुझाएको चिन्ह हटाउन चाहनुहुन्छ?`, () => toggleLoanPaidYear(loanId, year));
+            } else {
+                openConfirmModal('ब्याज बुझाएको चिन्ह लगाउने?', `${loan.borrowerName}: ${dateTxt} सम्मको ब्याज बुझाएको चिन्ह लगाउन चाहनुहुन्छ? (अघिल्ला सबै वर्ष पनि चिन्ह लाग्नेछन्)`, () => toggleLoanPaidYear(loanId, year));
+            }
         }
 
         async function toggleLoanPaidYear(loanId, year) {
@@ -3772,7 +4351,7 @@ const LEDGER_BOOK_RECORDS = [
                     '<button style="' + b + '" onclick="closePersonDetail();openLoanModal(\'' + l.id + '\')">✏️ सम्पादन</button>' +
                     (isS ? '' : '<button style="' + b + '" onclick="closePersonDetail();openSettleModal(\'' + l.id + '\')">💸 चुक्ता</button>') +
                     '<button style="' + b + '" onclick="closePersonDetail();openIndividualStatement(\'' + l.id + '\')">🧾 स्टेटमेन्ट</button>' +
-                    '<button style="' + b + 'background:#fef3c7;" onclick="downloadMemoPdf(loans.find(x => x.id === \'' + l.id + '\'))">📄 मेमो PDF</button></div>';
+                    '<button style="' + b + 'background:#fef3c7;color:#000;" onclick="downloadMemoPdf(loans.find(x => x.id === \'' + l.id + '\'))">📄 तमसुक PDF</button></div>';
                 html += '</div>';
             });
             return html;
