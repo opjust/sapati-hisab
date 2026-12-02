@@ -2790,14 +2790,17 @@ const LEDGER_BOOK_RECORDS = [
             const prefs = getTtsPrefs();
             const voice = pickVoice();
             const chunks = String(text).split('।').map(t => t.trim()).filter(Boolean);
+            window.__ttsKeep = [];
+            try { window.speechSynthesis.resume(); } catch (e) {}
             chunks.forEach((c, i) => {
                 const u = new SpeechSynthesisUtterance(c + (i < chunks.length - 1 ? '।' : ''));
-                if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'ne-NP'; }
+                window.__ttsKeep.push(u); // Chrome ले बीचमा हटाउने समस्या रोक्न
+                if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'hi-IN'; }
                 u.rate = prefs.rate || 0.95;
                 u.pitch = prefs.pitch || 1;
                 u.volume = 1;
                 if (i === chunks.length - 1) u.onend = () => { if (onDone) onDone(); };
-                u.onerror = (ev) => { if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return; if (onDone) onDone(); };
+                u.onerror = (ev) => { if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return; try { showToast('आवाज बज्न सकेन' + (ev && ev.error ? ': ' + ev.error : '') + '। ☰ → 🎙️ आवाज सेटिङ हेर्नुहोस्।', true); } catch (_) {} if (onDone) onDone(); };
                 window.speechSynthesis.speak(u);
             });
             return voice;
@@ -2814,9 +2817,14 @@ const LEDGER_BOOK_RECORDS = [
             if (!loan) return;
             __speakingLoanId = loanId;
             document.querySelectorAll('.speak-btn[data-speak="' + loanId + '"]').forEach(b => { b.classList.add('speaking'); b.textContent = '⏹️'; });
-            const voice = speakText(buildLoanSpeechText(loan), () => { if (__speakingLoanId === loanId) stopSpeaking(); });
-            if (!voice) showToast('नेपाली/हिन्दी आवाज भेटिएन। ☰ → 🎙️ आवाज सेटिङ हेर्नुहोस्।');
-            else if (!/^ne/i.test(voice.lang)) showToast('नेपाली आवाज छैन, ' + voice.name + ' प्रयोग भयो। ☰ → 🎙️ आवाज सेटिङ मा छान्न सकिन्छ।');
+            const pv = pickVoice();
+            if (!pv) showToast('नेपाली/हिन्दी आवाज भेटिएन। फोनमा Google Text-to-speech मा हिन्दी/नेपाली आवाज थप्नुहोस्।', true);
+            else if (!/^ne/i.test(pv.lang)) showToast('नेपाली आवाज छैन, ' + pv.name + ' प्रयोग भयो।');
+            // cancel() पछि तुरुन्त speak() गर्दा Android Chrome मा आवाज नआउने भएकाले थोरै पर्खने
+            setTimeout(() => {
+                if (__speakingLoanId !== loanId) return;
+                speakText(buildLoanSpeechText(loan), () => { if (__speakingLoanId === loanId) stopSpeaking(); });
+            }, 150);
         }
 
         function closeVoiceSettings() {
