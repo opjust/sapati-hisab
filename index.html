@@ -755,17 +755,15 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">सम्पर्क मोबाइल नम्बर</label>
                         <input type="text" id="borrower-phone" placeholder="उदाहरण: ९८४८xxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
                     </div>
-                <div class="sm:col-span-2 grid grid-cols-3 gap-2">
-                    <div class="col-span-2">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">बुबा / पतिको नाम (मेमोका लागि)</label>
-                        <input type="text" id="father-name" placeholder="उदाहरण: अर्जुन धामी" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">सम्बन्ध</label>
-                        <select id="father-relation" class="w-full px-2 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-                            <option value="छोरा">छोरा</option><option value="छोरी">छोरी</option><option value="श्रीमती">श्रीमती</option>
-                        </select>
-                    </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">बुबा / पतिको नाम (मेमोका लागि)</label>
+                    <input type="text" id="father-name" placeholder="उदाहरण: अर्जुन धामी" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">नाता (बुबा / पतिसँगको सम्बन्ध)</label>
+                    <select id="father-relation" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        <option value="छोरा">छोरा</option><option value="छोरी">छोरी</option><option value="श्रीमती">श्रीमती</option>
+                    </select>
                 </div>
                 <label class="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
                     <input type="checkbox" id="memo-after-save" checked class="w-4 h-4"> नयाँ सापटी सेभ गरेपछि मेमो PDF डाउनलोड गर्नुहोस्
@@ -791,10 +789,13 @@
                 </div>
 
                 <!-- Principal Amount & Interest Rate -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">साँवा रकम (रु.) <span class="text-red-500">*</span></label>
                         <input type="number" id="loan-principal" oninput="updateLiveAmountInWords()" required min="1" step="any" placeholder="५००००" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+                        <div id="live-principal-words" class="mt-1.5 bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5 text-xs font-bold text-blue-950">
+                            अक्षरमा रकम: शून्य रुपैयाँ मात्र
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">ब्याज दर प्रणाली <span class="text-red-500">*</span></label>
@@ -807,10 +808,6 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">ब्याज दर <span class="text-red-500">*</span></label>
                         <input type="number" id="interest-rate" required min="0" step="0.01" value="2" placeholder="उदाहरण: २" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
                     </div>
-                </div>
-                <!-- Live Amount in Words Display -->
-                <div id="live-principal-words" class="bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2 text-xs font-bold text-blue-950">
-                    अक्षरमा रकम: शून्य रुपैयाँ मात्र
                 </div>
 
                 <!-- Nepali Date (BS) Taken -->
@@ -1006,6 +1003,19 @@
     <!-- ===================================================================== -->
     <!-- MODAL 5: FULLSCREEN PHOTO VIEWER & QUICK CAMERA ADD                   -->
     <!-- ===================================================================== -->
+    <div id="person-detail-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-emerald-900 text-white px-5 py-3 flex items-center justify-between">
+                <h3 class="font-bold text-base">👁️ एक मान्छेको पूरा विवरण</h3>
+                <button onclick="closePersonDetail()" class="text-slate-200 hover:text-white text-xl">✕</button>
+            </div>
+            <div id="person-detail-body" class="p-4 sm:p-5 max-h-[78vh] overflow-y-auto bg-slate-50 space-y-4"></div>
+            <div class="bg-white px-5 py-3 border-t border-slate-200 flex flex-wrap justify-end gap-2">
+                <button onclick="closePersonDetail()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm">बन्द गर्नुहोस्</button>
+                <button onclick="printPersonDetail()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm">🖨️ प्रिन्ट / PDF</button>
+            </div>
+        </div>
+    </div>
     <div id="photo-viewer-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
@@ -1881,6 +1891,21 @@ const LEDGER_BOOK_RECORDS = [
 
         const LENDER_NAME = 'गंगा दत्त पन्त';
 
+        function pdfFileBase(name, kind) {
+            const clean = String(name || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+            return clean + ' ' + kind;
+        }
+        function loanPdfKind(loan) { return loan && loan.status === 'settled' ? 'बुझिलिएको' : 'ऋण निकालेको'; }
+        function printWithTitle(title) {
+            const old = document.title;
+            document.title = title;
+            const restore = () => { document.title = old; };
+            window.addEventListener('afterprint', restore, { once: true });
+            setTimeout(restore, 60000);
+            window.print();
+        }
+
+
         function jpegToPdfBlob(dataUrl, w, h) {
             const bin = atob(dataUrl.split(',')[1]);
             const img = new Uint8Array(bin.length);
@@ -1921,8 +1946,7 @@ const LEDGER_BOOK_RECORDS = [
                 for (let y = TOP; y < H - 40; y += STEP) { g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke(); }
                 g.fillStyle = '#111111'; g.textBaseline = 'alphabetic';
                 // header: Memo / borrower name / Date
-                g.textAlign = 'left'; g.font = '56px Georgia, "Times New Roman", serif'; g.fillText('Memo', 60, 170);
-                g.textAlign = 'center'; g.font = 'bold 54px ' + FONT; g.fillText(loan.borrowerName, W / 2, 120);
+                                g.textAlign = 'center'; g.font = 'bold 54px ' + FONT; g.fillText(loan.borrowerName, W / 2, 120);
                 g.textAlign = 'right'; g.font = '40px Georgia, "Times New Roman", serif';
                 g.fillText('Date: ' + formatBsDate(loan.loanDateBs), W - 60, 215);
                 // body text
@@ -1965,7 +1989,7 @@ const LEDGER_BOOK_RECORDS = [
                 const blob = jpegToPdfBlob(c.toDataURL('image/jpeg', 0.92), W, H);
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = 'Memo-' + String(loan.id) + '.pdf';
+                a.download = pdfFileBase(loan.borrowerName, 'ऋण निकालेको') + '.pdf';
                 document.body.appendChild(a); a.click();
                 setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
                 showToast('मेमो PDF डाउनलोड भयो।');
@@ -2602,6 +2626,10 @@ const LEDGER_BOOK_RECORDS = [
                             </div>
                         ` : ''}
                     </div>
+
+                    <button onclick="openPersonDetail('${loan.id}')" class="w-full mb-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-sm px-3 py-2.5 rounded-xl no-print">
+                        👁️ यो मान्छेको सबै विवरण एकैचोटि हेर्नुहोस्${(() => { const n = loans.filter(x => normPersonName(x.borrowerName) === normPersonName(loan.borrowerName)).length; return n > 1 ? ' (' + toNepaliDigits(n) + ' खाता)' : ''; })()}
+                    </button>
 
                     <!-- Card Footer Action -->
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 no-print">
@@ -3428,6 +3456,110 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('statement-modal').classList.remove('hidden');
         }
 
+
+        function normPersonName(n) { return String(n || '').replace(/\s+/g, ' ').trim(); }
+
+        function buildPersonDetailHtml(baseLoan) {
+            const key = normPersonName(baseLoan.borrowerName);
+            const recs = loans.filter(l => normPersonName(l.borrowerName) === key);
+            const calcs = recs.map(l => calculateLoanInterest(l, calcRefBs));
+            const uniq = a => [...new Set(a.filter(Boolean))];
+            const phones = uniq(recs.map(l => l.phone));
+            const fathers = uniq(recs.map(l => l.fatherName ? l.fatherName + 'को ' + (l.fatherRelation || 'छोरा') : ''));
+            const addrs = uniq(recs.map(l => l.locationLabel));
+            let sumP = 0, sumI = 0, sumT = 0, active = 0, settled = 0;
+            recs.forEach((l, i) => {
+                if (l.status === 'settled') { settled++; return; }
+                active++; sumP += Number(l.principal) || 0; sumI += calcs[i].interest; sumT += calcs[i].totalPayable;
+            });
+            const box = 'background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;';
+            const row = (a, b) => '<tr><td style="border:1px solid #e2e8f0;padding:6px 8px;background:#f8fafc;width:34%;font-size:12px;">' + a + '</td><td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:13px;">' + b + '</td></tr>';
+            let html = '<div style="' + box + 'border:2px solid #064e3b;">' +
+                '<div style="font-size:20px;font-weight:800;">' + escapeHtml(key) + '</div>' +
+                '<table style="width:100%;border-collapse:collapse;margin-top:8px;">' +
+                row('रकम दिने (साहु)', '<strong>' + LENDER_NAME + '</strong>') +
+                (fathers.length ? row('बुबा / पति', escapeHtml(fathers.join(', '))) : '') +
+                row('ठेगाना', addrs.map(a => escapeHtml(a)).join('<br>') || '—') +
+                row('फोन', phones.length ? phones.map(x => escapeHtml(toNepaliDigits(x))).join(', ') : 'उल्लेख नभएको') +
+                row('जम्मा खाता', toNepaliDigits(recs.length) + ' (सक्रिय ' + toNepaliDigits(active) + ', चुक्ता ' + toNepaliDigits(settled) + ')') +
+                row('सक्रिय साँवा', '<strong>' + formatNepaliCurrency(sumP) + '</strong>') +
+                row('सक्रिय ब्याज', '<strong>' + formatNepaliCurrency(sumI) + '</strong>') +
+                row('कुल बुझाउनुपर्ने', '<strong style="color:#b45309;font-size:15px;">' + formatNepaliCurrency(sumT) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(sumT) + ')</span>') +
+                '</table></div>';
+            recs.forEach((l, i) => {
+                const c = calcs[i], isS = l.status === 'settled';
+                const rateText = l.interestType === 'monthly_sayakada' ? 'मासिक ' + toNepaliDigits(l.interestRate) + '%' : 'वार्षिक ' + toNepaliDigits(l.interestRate) + '%';
+                const dur = c.duration.isFuture ? 'भविष्यको मिति' : toNepaliDigits(c.duration.years) + ' वर्ष, ' + toNepaliDigits(c.duration.months) + ' महिना, ' + toNepaliDigits(c.duration.days) + ' दिन';
+                const app = getApplicableLoanYears(l.loanDateBs ? l.loanDateBs.year : TODAY_BS.year);
+                const paid = (l.paidInterestYears || []).filter(y => app.includes(y));
+                const unpaid = app.filter(y => !paid.includes(y));
+                const yrs = a => a.length ? a.map(y => 'वि.सं. ' + toNepaliDigits(y)).join(', ') : 'कुनै छैन';
+                const photos = Array.isArray(l.photos) ? l.photos : [];
+                html += '<div style="' + box + (isS ? 'opacity:.85;' : '') + '">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                    '<div style="font-weight:800;font-size:14px;">खाता ' + toNepaliDigits(i + 1) + ' / ' + toNepaliDigits(recs.length) + '</div>' +
+                    '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:' + (isS ? '#e2e8f0' : '#fef3c7') + ';">' + (isS ? '✓ चुक्ता' : 'सक्रिय') + '</span></div>' +
+                    '<table style="width:100%;border-collapse:collapse;">' +
+                    row('ठेगाना', '📍 ' + escapeHtml(l.locationLabel || '')) +
+                    row('दिएको मिति', formatBsDate(l.loanDateBs) + ' वि.सं.') +
+                    row('बितेको अवधि', '<strong>' + dur + '</strong>') +
+                    row('साँवा रकम', '<strong>' + formatNepaliCurrency(l.principal) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(l.principal) + ')</span>') +
+                    row('ब्याज दर', rateText) +
+                    row('पाकेको ब्याज', isS ? 'रु. ०' : formatNepaliCurrency(c.interest) + '<br><span style="font-size:11px;">(' + formatAmountInWords(c.interest) + ')</span>') +
+                    row('जम्मा रकम', isS ? 'चुक्ता' : '<strong>' + formatNepaliCurrency(c.totalPayable) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(c.totalPayable) + ')</span>') +
+                    row('ब्याज बुझाएका वर्ष', yrs(paid)) +
+                    row('ब्याज बाँकी वर्ष', yrs(unpaid)) +
+                    (l.notes ? row('कैफियत', escapeHtml(l.notes)) : '') +
+                    '</table>';
+                if (Array.isArray(l.history) && l.history.length) {
+                    html += '<div style="margin-top:8px;font-size:12px;font-weight:700;">कारोबार इतिहास:</div><ol style="margin:4px 0 0 18px;font-size:12px;">' +
+                        l.history.map(h => '<li>' + escapeHtml(h) + '</li>').join('') + '</ol>';
+                }
+                if (photos.length) {
+                    html += '<div class="no-print" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;">' +
+                        photos.map((p, pi) => '<div style="text-align:center;"><img src="' + p.dataUrl + '" class="photo-thumb" onclick="openPersonPhoto(\'' + l.id + '\',' + pi + ')"><div style="font-size:10px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(p.label || '') + '</div></div>').join('') + '</div>';
+                }
+                const b = 'padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;border:1px solid #cbd5e1;background:#f1f5f9;';
+                html += '<div class="no-print" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">' +
+                    '<button style="' + b + '" onclick="closePersonDetail();openLoanModal(\'' + l.id + '\')">✏️ सम्पादन</button>' +
+                    (isS ? '' : '<button style="' + b + '" onclick="closePersonDetail();openSettleModal(\'' + l.id + '\')">💸 चुक्ता</button>') +
+                    '<button style="' + b + '" onclick="closePersonDetail();openIndividualStatement(\'' + l.id + '\')">🧾 स्टेटमेन्ट</button>' +
+                    '<button style="' + b + 'background:#fef3c7;" onclick="downloadMemoPdf(loans.find(x => x.id === \'' + l.id + '\'))">📄 मेमो PDF</button></div>';
+                html += '</div>';
+            });
+            return html;
+        }
+
+        let currentPersonLoanId = null;
+        function openPersonDetail(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            currentPersonLoanId = loanId;
+            document.getElementById('person-detail-body').innerHTML = buildPersonDetailHtml(loan);
+            document.getElementById('person-detail-modal').classList.remove('hidden');
+        }
+        function closePersonDetail() { document.getElementById('person-detail-modal').classList.add('hidden'); }
+        function openPersonPhoto(loanId, idx) {
+            const l = loans.find(x => x.id === loanId);
+            const p = l && l.photos ? l.photos[idx] : null;
+            if (p) openPhotoViewer(p.dataUrl, l.borrowerName + ' - ' + (p.label || ''));
+        }
+        function printPersonDetail() {
+            const body = document.getElementById('person-detail-body').innerHTML;
+            document.getElementById('print-area-header').innerHTML =
+                '<h1 class="text-xl font-bold">एक मान्छेको पूरा विवरण</h1>' +
+                '<p class="text-sm">डिलासैनी गाउँपालिका, बैतडी • रकम दिने (साहु): ' + LENDER_NAME + ' • मिति: ' + formatBsDate(TODAY_BS) + ' वि.सं.</p>';
+            document.getElementById('print-table-container').innerHTML = body;
+            showToast('PDF सेभ गर्न प्रिन्ट बक्समा "Save as PDF" छान्नुहोस्।');
+            const pb = loans.find(l => l.id === currentPersonLoanId);
+            let pTitle = document.title;
+            if (pb) {
+                const same = loans.filter(l => normPersonName(l.borrowerName) === normPersonName(pb.borrowerName));
+                pTitle = pdfFileBase(normPersonName(pb.borrowerName), same.every(l => l.status === 'settled') ? 'बुझिलिएको' : 'ऋण निकालेको');
+            }
+            setTimeout(() => printWithTitle(pTitle), 250);
+        }
+
         function closeStatementModal() {
             document.getElementById('statement-modal').classList.add('hidden');
         }
@@ -3437,8 +3569,10 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('print-area-header').innerHTML = '';
             document.getElementById('print-table-container').innerHTML = previewContent;
             showToast('PDF सेभ गर्न प्रिन्ट बक्समा "Save as PDF" छान्नुहोस्।');
+            const stLoan = loans.find(l => l.id === currentStatementLoanId);
+            const stTitle = stLoan ? pdfFileBase(stLoan.borrowerName, loanPdfKind(stLoan)) : document.title;
             setTimeout(() => {
-                window.print();
+                printWithTitle(stTitle);
             }, 200);
         }
 
