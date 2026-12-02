@@ -447,11 +447,50 @@
                         </span>
                     </button>
 
+                    <!-- Tools Menu (single icon) -->
+                    <button id="tools-menu-btn" type="button" onclick="toggleToolsMenu(event)" class="relative bg-emerald-950/60 hover:bg-emerald-700/70 border border-emerald-700/60 rounded-xl p-2.5 transition cursor-pointer" title="औजार / ब्याकअप / प्रिन्ट मेनु" aria-haspopup="true" aria-expanded="false">
+                        <span class="text-amber-300 text-lg leading-none">☰</span>
+                    </button>
+
                     <!-- Add New Loan Primary CTA -->
                     <button onclick="openLoanModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold px-3.5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer shrink-0">
                         <span>➕ नयाँ सापटी थप्नुहोस्</span>
                     </button>
                 </div>
+            </div>
+        </div>
+        <!-- Tools dropdown panel -->
+        <div id="tools-menu" class="hidden absolute right-3 left-3 sm:left-auto sm:right-6 sm:w-80 top-full mt-2 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-3 z-40 text-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-extrabold text-emerald-900">🧰 औजार तथा ब्याकअप</span>
+                <button type="button" onclick="closeToolsMenu()" class="text-slate-500 hover:text-slate-800 font-bold px-2" aria-label="बन्द गर्नुहोस्">✕</button>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button type="button" data-close onclick="openQuickCalcModal()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>% छिटो ब्याज क्याल्कुलेटर</span>
+                </button>
+                <button id="btn-connect-html-file" type="button" data-close onclick="connectHtmlFileForDirectSave()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="एकपटक यो HTML फाइल छान्नुहोस्, त्यसपछि हरेक परिवर्तन सिधै यही HTML फाइलमा सेभ हुनेछ">
+                    <span>💾 सिधै HTML फाइलमा सेभ जोड्नुहोस्</span>
+                </button>
+                <button type="button" data-close onclick="downloadUpdatedHtmlFile()" class="w-full text-left bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="हालसम्मका सबै परिवर्तन र फोटो सहितको नयाँ अद्यावधिक HTML फाइल डाउनलोड गर्नुहोस्">
+                    <span>📥 अद्यावधिक HTML डाउनलोड</span>
+                </button>
+                <span id="live-save-status" class="block bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-lg font-bold text-xs">
+                    ✓ ब्राउजरमा सुरक्षित
+                </span>
+                <button type="button" data-close onclick="exportDataJson()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>⬇️ ब्याकअप (फोटो सहित)</span>
+                </button>
+                <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition cursor-pointer block">
+                    <span>⬆️ ब्याकअप रिस्टोर</span>
+                    <input type="file" accept=".json" onchange="importDataJson(event); closeToolsMenu();" class="hidden">
+                </label>
+                <button type="button" data-close onclick="downloadAllDataPdf()" class="w-full text-left bg-red-700 hover:bg-red-800 text-white font-semibold px-3 py-2.5 rounded-lg transition shadow-2xs">
+                    <span>📄 हाल देखिएको सूची PDF</span>
+                </button>
+                <button type="button" data-close onclick="printLedger()" class="w-full text-left bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>🖨️ प्रिन्ट खाता</span>
+                </button>
             </div>
         </div>
     </header>
@@ -626,35 +665,8 @@
                     <button onclick="restoreHandwrittenLedger()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
                         <span>📒 खाता पाना (२०६३–२०८३) पुनः लोड</span>
                     </button>
-                    <button onclick="openQuickCalcModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                        <span>% छिटो ब्याज क्याल्कुलेटर</span>
-                    </button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="btn-connect-html-file" onclick="connectHtmlFileForDirectSave()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs" title="एकपटक यो HTML फाइल छान्नुहोस्, त्यसपछि हरेक परिवर्तन सिधै यही HTML फाइलमा सेभ हुनेछ">
-                        <span>💾 सिधै HTML फाइलमा सेभ जोड्नुहोस्</span>
-                    </button>
-                    <button onclick="downloadUpdatedHtmlFile()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs" title="हालसम्मका सबै परिवर्तन र फोटो सहितको नयाँ अद्यावधिक HTML फाइल डाउनलोड गर्नुहोस्">
-                        <span>📥 अद्यावधिक HTML डाउनलोड</span>
-                    </button>
-                    <span id="live-save-status" class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg font-bold">
-                        ✓ ब्राउजरमा सुरक्षित
-                    </span>
-                    <button onclick="exportDataJson()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                        <span>⬇️ ब्याकअप (फोटो सहित)</span>
-                    </button>
-                    <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
-                        <span>⬆️ ब्याकअप रिस्टोर</span>
-                        <input type="file" accept=".json" onchange="importDataJson(event)" class="hidden">
-                    </label>
-                    <button onclick="downloadAllDataPdf()" class="bg-red-700 hover:bg-red-800 text-white font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs">
-                        <span>📄 हाल देखिएको सूची PDF</span>
-                    </button>
-                    <button onclick="printLedger()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                        <span>🖨️ प्रिन्ट खाता</span>
-                    </button>
-                </div>
             </div>
         </section>
 
@@ -1668,6 +1680,32 @@ const LEDGER_BOOK_RECORDS = [
                 return false;
             }
         }
+
+        /* Tools menu (single header icon) */
+        function closeToolsMenu() {
+            const m = document.getElementById('tools-menu');
+            const b = document.getElementById('tools-menu-btn');
+            if (m) m.classList.add('hidden');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        function toggleToolsMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const m = document.getElementById('tools-menu');
+            const b = document.getElementById('tools-menu-btn');
+            if (!m) return;
+            const open = m.classList.toggle('hidden') === false;
+            if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        document.addEventListener('click', function (e) {
+            const m = document.getElementById('tools-menu');
+            if (!m || m.classList.contains('hidden')) return;
+            if (m.contains(e.target)) {
+                if (e.target.closest('[data-close]')) setTimeout(closeToolsMenu, 0);
+                return;
+            }
+            closeToolsMenu();
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeToolsMenu(); });
 
         async function connectHtmlFileForDirectSave() {
             if (typeof window.showOpenFilePicker !== 'function') {
