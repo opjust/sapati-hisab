@@ -390,6 +390,41 @@
             tr { page-break-inside: avoid; page-break-after: auto; }
             thead { display: table-header-group; }
         }
+        /* ---- Added utilities (missing from the offline utility set) ---- */
+        .bg-white\/20{background:rgba(255,255,255,.2)}
+        .border-amber-400{border-color:#fbbf24}
+        .border-l-4{border-left-width:4px;border-left-style:solid}
+        .border-r{border-right-width:1px;border-right-style:solid}
+        .hover\:opacity-90:hover{opacity:.9}
+        .hover\:text-slate-800:hover{color:#1e293b}
+        .leading-none{line-height:1}
+        .overflow-x-auto{overflow-x:auto}
+        .pt-1\.5{padding-top:.375rem}
+        .rounded-r-xl{border-radius:0 .75rem .75rem 0}
+        .space-y-0\.5>*+*{margin-top:.125rem}
+        .text-left{text-align:left}
+        .tracking-wide{letter-spacing:.025em}
+        @media (min-width:1024px){.lg\:w-auto{width:auto}.lg\:shrink-0{flex-shrink:0}}
+
+        /* ---- Compact filter section ---- */
+        #dashboard-filters-section{background:#fff;border:1px solid rgba(226,232,240,.9);border-radius:16px;padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:8px}
+        #dashboard-filters-section > *{margin:0}
+        .fc-row{display:flex;align-items:center;gap:8px;min-width:0}
+        .fc-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+        .fc-grid{display:grid;gap:8px;width:100%}
+        .fc-g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+        .fc-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .fc-in,.fc-sel{width:100%;min-width:0;padding:7px 8px;font-size:12px;font-weight:600;color:#0f172a;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px}
+        .fc-sel{padding:7px 4px;font-size:11.5px}
+        .fc-sel.fc-ind{background:#eef2ff;border-color:#c7d2fe;color:#1e1b4b}
+        .fc-search{position:relative;flex:1;min-width:0}
+        .fc-search .fc-ico{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none}
+        .fc-search .fc-in{padding-left:30px}
+        .fc-btn{padding:7px 12px;font-size:12px;font-weight:700;border-radius:10px;white-space:nowrap;border:0;cursor:pointer}
+        .fc-pill{padding:4px 9px;font-size:11px;font-weight:700;border-radius:9px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+        .fc-sep{border-top:1px solid #f1f5f9;padding-top:8px}
+        .fc-calc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:rgba(236,253,245,.8);border:1px solid #a7f3d0;border-radius:10px;padding:6px 8px}
+        .fc-calc select{background:#fff;border:1px solid #6ee7b7;border-radius:8px;padding:3px 4px;font-size:11.5px;font-weight:700;color:#1e293b}
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -459,7 +494,8 @@
             </div>
         </div>
         <!-- Tools dropdown panel -->
-        <div id="tools-menu" class="hidden absolute right-3 left-3 sm:left-auto sm:right-6 sm:w-80 top-full mt-2 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-3 z-40 text-sm">
+        <div id="tools-menu-overlay" onclick="closeToolsMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;"></div>
+        <div id="tools-menu" style="position:fixed;top:0;left:0;height:100%;width:290px;max-width:85vw;transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility .25s;z-index:61;overflow-y:auto;" class="bg-white text-slate-800 shadow-2xl border-r border-slate-200 p-4 text-sm">
             <div class="flex items-center justify-between mb-2">
                 <span class="font-extrabold text-emerald-900">🧰 औजार तथा ब्याकअप</span>
                 <button type="button" onclick="closeToolsMenu()" class="text-slate-500 hover:text-slate-800 font-bold px-2" aria-label="बन्द गर्नुहोस्">✕</button>
@@ -566,102 +602,69 @@
         </section>
 
         <!-- Calculation Reference Date & Filter Controls -->
-        <section id="dashboard-filters-section" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4 no-print">
-            <!-- Lower Search Input & Search Button -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div class="relative flex-1">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-                    <input type="text" id="search-input-lower" oninput="syncSearchInputs('lower'); debouncedRender();" onkeydown="if(event.key==='Enter'){visibleCardsLimit=60;renderDashboard();}" placeholder="तलबाट खोज्नुहोस्: ऋणीको नाम, क्रम संख्या, फोन वा गाउँ..." class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900">
+        <section id="dashboard-filters-section" class="no-print">
+            <div class="fc-row">
+                <div class="fc-search">
+                    <span class="fc-ico">🔍</span>
+                    <input type="text" id="search-input-lower" oninput="syncSearchInputs('lower'); debouncedRender();" onkeydown="if(event.key==='Enter'){visibleCardsLimit=60;renderDashboard();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्..." class="fc-in">
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="visibleCardsLimit=60;renderDashboard();" class="flex-1 sm:flex-auto bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl shadow-2xs transition flex items-center justify-center gap-1.5 text-sm">
-                        <span>🔍 खोज्नुहोस्</span>
-                    </button>
-                    <button type="button" onclick="clearAllSearches()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3.5 py-2.5 rounded-xl text-xs transition">
-                        हटाउनुहोस्
-                    </button>
-                </div>
+                <button type="button" onclick="visibleCardsLimit=60;renderDashboard();" class="fc-btn" style="background:#047857;color:#fff;">🔍 खोज्नुहोस्</button>
+                <button type="button" onclick="clearAllSearches()" class="fc-btn" style="background:#e2e8f0;color:#334155;">✕</button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-3">
-                <!-- Location Filter: district > palika > ward > gau -->
-                <div class="sm:col-span-4 flex gap-1.5 items-start">
-                    <select id="filter-location" style="display:none"><option value="all">all</option></select>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full">
-                        <select id="flt-district" onchange="onFilterLocChange('d')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
-                        <select id="flt-palika" onchange="onFilterLocChange('p')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
-                        <select id="flt-ward" onchange="onFilterLocChange('w')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
-                        <input id="flt-gau" list="flt-gau-list" autocomplete="off" placeholder="गाउँ / टोल (सबै)" oninput="renderDashboard()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-                        <datalist id="flt-gau-list"></datalist>
-                    </div>
-                    <button onclick="openLocationModal()" title="नयाँ स्थान थप्नुहोस्" class="px-3 py-2.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-sm font-bold shrink-0">📍+</button>
-                </div>
-
-                <!-- Filter by Loan Taken Year (वि.सं. वर्ष अनुसार) -->
-                <div>
-                    <select id="filter-taken-year" onchange="renderDashboard()" class="w-full px-3 py-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl text-sm font-semibold text-indigo-950">
-                        <option value="all">सबै वर्ष (पैसा लिएको वर्ष)</option>
-                    </select>
-                </div>
-
-                <!-- Filter by Loan Taken Month (वि.सं. महिना अनुसार) -->
-                <div>
-                    <select id="filter-taken-month" onchange="renderDashboard()" class="w-full px-3 py-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl text-sm font-semibold text-indigo-950">
-                        <option value="all">सबै महिना (पैसा लिएको महिना)</option>
-                    </select>
-                </div>
-
-                <!-- Status Filter -->
-                <div>
-                    <select id="filter-status" onchange="renderDashboard()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-                        <option value="active">सक्रिय सापटी (तिर्न बाँकी)</option>
-                        <option value="this_year">यो वर्ष (चालु वर्ष) दिएको साँवा</option>
-                        <option value="this_month">यो महिना (चालु महिना) दिएको साँवा</option>
-                        <option value="interest_unpaid">यो वर्ष ब्याज नदिएको (बाँकी)</option>
-                        <option value="interest_paid">यो वर्ष ब्याज दिएको (बुझाएको)</option>
-                        <option value="overdue">१ वर्ष पूरा भएका मात्र</option>
-                        <option value="settled">चुक्ता भइसकेका (बन्द खाता)</option>
-                        <option value="all">सबै विवरणहरू</option>
-                    </select>
-                </div>
+            <select id="filter-location" style="display:none"><option value="all">all</option></select>
+            <div class="fc-grid fc-g4">
+                <select id="flt-district" onchange="onFilterLocChange('d')" class="fc-sel"></select>
+                <select id="flt-palika" onchange="onFilterLocChange('p')" class="fc-sel"></select>
+                <select id="flt-ward" onchange="onFilterLocChange('w')" class="fc-sel"></select>
+                <input id="flt-gau" list="flt-gau-list" autocomplete="off" placeholder="गाउँ/टोल" oninput="renderDashboard()" class="fc-sel" style="font-weight:600;">
+                <datalist id="flt-gau-list"></datalist>
             </div>
 
-            <!-- Quick Period Filter Pills & Reference Calculation Date -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="font-bold text-slate-600">छिटो फिल्टर:</span>
-                    <button onclick="quickFilterThisYearMonth('year')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-2.5 py-1 rounded-lg transition">
-                        📅 यो वर्ष पैसा लिनेहरू
-                    </button>
-                    <button onclick="quickFilterThisYearMonth('month')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold px-2.5 py-1 rounded-lg transition">
-                        🗓️ यो महिना पैसा लिनेहरू
-                    </button>
-                    <button onclick="resetAllFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg transition">
-                        🔄 सबै फिल्टर हटाउनुहोस्
-                    </button>
-                </div>
+            <div class="fc-grid fc-g2">
+                <select id="filter-taken-year" onchange="renderDashboard()" class="fc-sel fc-ind" title="पैसा लिएको वर्ष">
+                    <option value="all">सबै वर्ष</option>
+                </select>
+                <select id="filter-taken-month" onchange="renderDashboard()" class="fc-sel fc-ind" title="पैसा लिएको महिना">
+                    <option value="all">सबै महिना</option>
+                </select>
+            </div>
 
-                <!-- Reference Calculation Date (BS) -->
-                <div class="flex flex-wrap items-center gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-1.5">
-                    <span class="text-xs font-bold text-emerald-900 whitespace-nowrap">
-                        🧮 ब्याज गणना मिति (वि.सं.):
-                    </span>
-                    <select id="calc-year" onchange="onCalcDateChange()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800"></select>
-                    <select id="calc-month" onchange="onCalcDateChange()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800"></select>
-                    <select id="calc-day" onchange="onCalcDateChange()" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800"></select>
-                    <button onclick="resetCalcDateToToday()" class="text-[11px] bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-lg font-semibold transition">
-                        आज
-                    </button>
-                </div>
+            <div class="fc-row">
+                <select id="filter-status" onchange="renderDashboard()" class="fc-sel" style="flex:1;padding:7px 8px;">
+                    <option value="active">सक्रिय सापटी (तिर्न बाँकी)</option>
+                    <option value="this_year">यो वर्ष (चालु वर्ष) दिएको साँवा</option>
+                    <option value="this_month">यो महिना (चालु महिना) दिएको साँवा</option>
+                    <option value="interest_unpaid">यो वर्ष ब्याज नदिएको (बाँकी)</option>
+                    <option value="interest_paid">यो वर्ष ब्याज दिएको (बुझाएको)</option>
+                    <option value="overdue">१ वर्ष पूरा भएका मात्र</option>
+                    <option value="settled">चुक्ता भइसकेका (बन्द खाता)</option>
+                    <option value="all">सबै विवरणहरू</option>
+                </select>
+                <button onclick="openLocationModal()" title="नयाँ स्थान थप्नुहोस्" class="fc-btn" style="background:#f0fdfa;color:#115e59;border:1px solid #99f6e4;">📍+</button>
+            </div>
+
+            <div class="fc-wrap fc-sep">
+                <button onclick="quickFilterThisYearMonth('year')" class="fc-pill" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">📅 यो वर्ष पैसा लिनेहरू</button>
+                <button onclick="quickFilterThisYearMonth('month')" class="fc-pill" style="background:#f0fdfa;color:#115e59;border-color:#99f6e4;">🗓️ यो महिना पैसा लिनेहरू</button>
+                <button onclick="resetAllFilters()" class="fc-pill" style="background:#f1f5f9;color:#334155;">🔄 सबै फिल्टर हटाउनुहोस्</button>
+            </div>
+
+            <div class="fc-calc">
+                <span style="font-size:11.5px;font-weight:700;color:#064e3b;white-space:nowrap;">🧮 ब्याज गणना मिति:</span>
+                <select id="calc-year" onchange="onCalcDateChange()"></select>
+                <select id="calc-month" onchange="onCalcDateChange()"></select>
+                <select id="calc-day" onchange="onCalcDateChange()"></select>
+                <button onclick="resetCalcDateToToday()" class="fc-pill" style="background:#047857;color:#fff;">आज</button>
             </div>
 
             <!-- Action Utility Bar (Locations Manager, Backup, Print) -->
-            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="openLocationModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+            <div class="fc-wrap fc-sep">
+                <div class="fc-wrap">
+                    <button onclick="openLocationModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2 py-1 rounded-lg transition flex items-center gap-1.5">
                         <span>📍 डिलासैनी वडा र अन्य स्थान व्यवस्थापन</span>
                     </button>
-                    <button onclick="restoreHandwrittenLedger()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <button onclick="restoreHandwrittenLedger()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-1 rounded-lg transition flex items-center gap-1.5">
                         <span>📒 खाता पाना (२०६३–२०८३) पुनः लोड</span>
                     </button>
                 </div>
@@ -1363,13 +1366,26 @@
 
             const rawInterest = duration.isFuture ? 0 : Math.round(monthlyInterestAmount * duration.totalMonthsExact);
 
-            const applicableYears = getApplicableLoanYears(loan.loanDateBs ? loan.loanDateBs.year : TODAY_BS.year);
+            const applicableYears = getLoanInterestYears(loan);
             const paidYears = Array.isArray(loan.paidInterestYears)
                 ? loan.paidInterestYears.filter(y => applicableYears.includes(y))
                 : [];
-            const paidYearsDeduction = Math.round(paidYears.length * annualInterestAmount);
+            const paidDates = (loan.paidInterestDates && typeof loan.paidInterestDates === 'object') ? loan.paidInterestDates : {};
+            const paidDetails = [];
+            let paidYearsDeductionRaw = 0;
+            paidYears.forEach(y => {
+                const d = paidDates[y] || null;
+                let amt = annualInterestAmount;
+                let partial = false;
+                let fromBs = { year: y, month: 1, day: 1 };
+                paidYearsDeductionRaw += amt;
+                paidDetails.push({ year: y, amount: Math.round(amt), tickDate: d, partial, fromBs });
+            });
+            const paidYearsDeduction = Math.round(paidYearsDeductionRaw);
 
-            const interest = duration.isFuture ? 0 : Math.max(0, rawInterest - paidYearsDeduction);
+            const interestPayments = Array.isArray(loan.interestPayments) ? loan.interestPayments : [];
+            const extraInterestPaid = Math.round(interestPayments.reduce((sum, ip) => sum + (Number(ip.amount) || 0), 0));
+            const interest = duration.isFuture ? 0 : Math.max(0, rawInterest - paidYearsDeduction - extraInterestPaid);
             const totalPayable = Math.round(principal + interest);
             return {
                 duration,
@@ -1378,9 +1394,93 @@
                 rawInterest,
                 paidYearsCount: paidYears.length,
                 paidYearsDeduction,
+                extraInterestPaid,
+                paidDetails,
+                totalMonthsExact: duration.totalMonthsExact,
                 interest,
                 totalPayable
             };
+        }
+
+        // History without stale "year interest paid" entries (years that are not ticked now)
+        function getVisibleHistory(loan) {
+            const h = Array.isArray(loan.history) ? loan.history : [];
+            const paid = Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : [];
+            const D = '०१२३४५६७८९';
+            const vis = h.filter(t => {
+                const m = String(t).match(/वि\.सं\. ([०-९]+) को वार्षिक ब्याज बुझाएको चिन्ह लगाइयो/);
+                if (!m) return true;
+                const y = parseInt(m[1].split('').map(c => D.indexOf(c)).join(''), 10);
+                return paid.includes(y);
+            });
+            if (vis.length !== h.length) loan.history = vis;
+            return vis;
+        }
+
+        function cleanHistoryText(t) {
+            const m = String(t || '').match(/वि\.सं\. ([०-९]+) को वार्षिक ब्याज बुझाएको चिन्ह लगाइयो/);
+            return m ? ('वि.सं. ' + m[1] + ' को वार्षिक ब्याज बुझाएको चिन्ह लगाइयो।') : t;
+        }
+
+        // Interest years follow the loan's own date: a loan taken 2079 Mangsir 12 has
+        // interest years 2080, 2081 ... each meaning "interest paid up to Mangsir 12 of that year".
+        function getLoanInterestYears(loan) {
+            const ld = loan && loan.loanDateBs;
+            if (!ld) return [];
+            const years = [];
+            for (let y = ld.year + 1; y <= TODAY_BS.year; y++) {
+                if (bsKey({ year: y, month: ld.month, day: ld.day }) <= bsKey(TODAY_BS)) years.push(y);
+            }
+            return years;
+        }
+
+        function bsKey(b) { return (b.year * 372) + ((b.month - 1) * 31) + b.day; }
+
+        // Year-wise month breakdown of interest (loan date -> reference date)
+        function getMonthlyBreakdown(loan, refBs) {
+            const rows = [];
+            if (!loan.loanDateBs) return rows;
+            const principal = Number(loan.principal) || 0;
+            const rate = Number(loan.interestRate) || 0;
+            const mFrac = loan.interestType === 'monthly_sayakada' ? (rate / 100) : ((rate / 100) / 12);
+            const mAmt = principal * mFrac;
+            for (let y = loan.loanDateBs.year; y <= refBs.year; y++) {
+                const yStart = { year: y, month: 1, day: 1 };
+                const yEnd = { year: y + 1, month: 1, day: 1 };
+                const s0 = bsKey(loan.loanDateBs) > bsKey(yStart) ? loan.loanDateBs : yStart;
+                const e0 = bsKey(refBs) < bsKey(yEnd) ? refBs : yEnd;
+                if (bsKey(e0) <= bsKey(s0)) continue;
+                const d = calculateBsDuration(s0, e0);
+                if (d.isFuture) continue;
+                rows.push({ year: y, months: d.totalMonthsExact, dur: d, interest: mAmt * d.totalMonthsExact, from: s0, to: e0 });
+            }
+            return rows;
+        }
+
+        function renderMonthlyBreakdownHtml(loan, calc, refBs) {
+            const rows = getMonthlyBreakdown(loan, refBs);
+            if (rows.length === 0) return '';
+            const d = calc.duration;
+            const body = rows.map(r => `
+                <tr class="border-t border-slate-100">
+                    <td class="py-1 pr-2 font-bold text-slate-700">${toNepaliDigits(r.year)}</td>
+                    <td class="py-1 pr-2 text-right">${toNepaliDigits(r.dur.years * 12 + r.dur.months)} महिना ${toNepaliDigits(r.dur.days)} दिन</td>
+                    <td class="py-1 text-right font-bold text-emerald-800">${formatNepaliCurrency(r.interest)}</td>
+                </tr>`).join('');
+            return `
+                <details class="mb-3 bg-white border border-emerald-200 rounded-xl px-3 py-2 no-print">
+                    <summary class="cursor-pointer text-[11px] font-bold text-emerald-900">📆 महिना अनुसार ब्याज गणना हेर्नुहोस्</summary>
+                    <div class="mt-2 text-[11px] text-slate-600 space-y-0.5">
+                        <div>बितेको अवधि: <b>${toNepaliDigits(d.years * 12 + d.months)} महिना ${toNepaliDigits(d.days)} दिन</b></div>
+                        <div>मासिक ब्याज: <b>${formatNepaliCurrency(calc.monthlyInterestAmount)}</b> × ${toNepaliDigits(d.years * 12 + d.months)} महिना ${toNepaliDigits(d.days)} दिन = <b>${formatNepaliCurrency(calc.rawInterest)}</b></div>
+                    </div>
+                    <div class="overflow-x-auto mt-1.5">
+                        <table class="w-full text-[11px]">
+                            <thead><tr class="text-slate-500"><th class="text-left font-semibold">साल</th><th class="text-right font-semibold">महिना</th><th class="text-right font-semibold">ब्याज</th></tr></thead>
+                            <tbody>${body}</tbody>
+                        </table>
+                    </div>
+                </details>`;
         }
 
         /**
@@ -1683,21 +1783,28 @@ const LEDGER_BOOK_RECORDS = [
         /* Tools menu (single header icon) */
         function closeToolsMenu() {
             const m = document.getElementById('tools-menu');
+            const o = document.getElementById('tools-menu-overlay');
             const b = document.getElementById('tools-menu-btn');
-            if (m) m.classList.add('hidden');
+            if (m) { m.style.transform = 'translateX(-100%)'; m.style.visibility = 'hidden'; }
+            if (o) o.style.display = 'none';
             if (b) b.setAttribute('aria-expanded', 'false');
         }
         function toggleToolsMenu(ev) {
             if (ev) ev.stopPropagation();
             const m = document.getElementById('tools-menu');
+            const o = document.getElementById('tools-menu-overlay');
             const b = document.getElementById('tools-menu-btn');
             if (!m) return;
-            const open = m.classList.toggle('hidden') === false;
-            if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+            const isOpen = m.style.visibility === 'visible';
+            if (isOpen) { closeToolsMenu(); return; }
+            m.style.visibility = 'visible';
+            m.style.transform = 'translateX(0)';
+            if (o) o.style.display = 'block';
+            if (b) b.setAttribute('aria-expanded', 'true');
         }
         document.addEventListener('click', function (e) {
             const m = document.getElementById('tools-menu');
-            if (!m || m.classList.contains('hidden')) return;
+            if (!m || m.style.visibility !== 'visible') return;
             if (m.contains(e.target)) {
                 if (e.target.closest('[data-close]')) setTimeout(closeToolsMenu, 0);
                 return;
@@ -1806,7 +1913,7 @@ const LEDGER_BOOK_RECORDS = [
             const yFilter = document.getElementById('filter-taken-year');
             const mFilter = document.getElementById('filter-taken-month');
 
-            yFilter.innerHTML = '<option value="all">सबै वर्ष (पैसा लिएको वर्ष)</option>';
+            yFilter.innerHTML = '<option value="all">सबै वर्ष</option>';
             for (let y = 2095; y >= 2050; y--) {
                 const opt = document.createElement('option');
                 opt.value = String(y);
@@ -1814,7 +1921,7 @@ const LEDGER_BOOK_RECORDS = [
                 yFilter.appendChild(opt);
             }
 
-            mFilter.innerHTML = '<option value="all">सबै महिना (पैसा लिएको महिना)</option>';
+            mFilter.innerHTML = '<option value="all">सबै महिना</option>';
             BS_MONTHS.forEach((mName, idx) => {
                 const opt = document.createElement('option');
                 opt.value = String(idx + 1);
@@ -2630,6 +2737,11 @@ const LEDGER_BOOK_RECORDS = [
                                 </div>
                                 <div class="text-[10px] text-emerald-900 font-bold mt-0.5">(${isSettled ? 'शून्य रुपैयाँ मात्र' : formatAmountInWords(calc.interest)})</div>
                                 <div class="text-[10px] text-slate-500 mt-0.5">मासिक: ${formatNepaliCurrency(calc.monthlyInterestAmount)}</div>
+                                ${!isSettled && calc.extraInterestPaid > 0 ? `
+                                    <div class="text-[10px] text-amber-700 font-semibold mt-0.5">
+                                        (तिरेको ब्याज ${formatNepaliCurrency(calc.extraInterestPaid)} घटाइएको)
+                                    </div>
+                                ` : ''}
                                 ${!isSettled && calc.paidYearsCount > 0 ? `
                                     <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">
                                         (${toNepaliDigits(calc.paidYearsCount)} वर्षको ${formatNepaliCurrency(calc.paidYearsDeduction)} घटाइएको)
@@ -2656,16 +2768,21 @@ const LEDGER_BOOK_RECORDS = [
 
                         ${renderYearlyInterestTracker(loan)}
 
-                        ${loan.history && loan.history.length > 0 ? `
-                            <div class="mb-3 text-[11px] text-slate-500 border-t border-slate-100 pt-2">
-                                <span class="font-bold text-slate-600">पछिल्लो कारोबार:</span>
-                                ${escapeHtml(loan.history[loan.history.length - 1])}
+                        ${isSettled ? '' : renderMonthlyBreakdownHtml(loan, calc, calcRefBs)}
+
+                        ${getVisibleHistory(loan).length > 0 ? `
+                            <div class="mb-3 flex items-start gap-2.5 bg-amber-50 border-l-4 border-amber-400 rounded-r-xl px-3 py-2">
+                                <span class="text-base leading-none mt-0.5">🕒</span>
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-extrabold tracking-wide text-amber-800">पछिल्लो कारोबार</div>
+                                    <div class="text-[11px] text-amber-950 leading-snug">${escapeHtml(cleanHistoryText(getVisibleHistory(loan)[getVisibleHistory(loan).length - 1]))}</div>
+                                </div>
                             </div>
                         ` : ''}
                     </div>
 
-                    <button onclick="openPersonDetail('${loan.id}')" class="w-full mb-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-sm px-3 py-2.5 rounded-xl no-print">
-                        👁️ यो मान्छेको सबै विवरण एकैचोटि हेर्नुहोस्${(() => { const n = loans.filter(x => normPersonName(x.borrowerName) === normPersonName(loan.borrowerName)).length; return n > 1 ? ' (' + toNepaliDigits(n) + ' खाता)' : ''; })()}
+                    <button onclick="openPersonDetail('${loan.id}')" style="background:linear-gradient(90deg,#065f46,#0f766e);" class="w-full mb-3 flex items-center justify-between gap-3 text-white font-bold text-sm px-3.5 py-2.5 rounded-2xl shadow-md hover:opacity-90 transition no-print">
+                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-base shrink-0">👁️</span><span class="text-left">यो मान्छेको सबै विवरण एकैचोटि हेर्नुहोस्${(() => { const n = loans.filter(x => normPersonName(x.borrowerName) === normPersonName(loan.borrowerName)).length; return n > 1 ? ' (' + toNepaliDigits(n) + ' खाता)' : ''; })()}</span></span><span class="text-2xl leading-none">›</span>
                     </button>
 
                     <!-- Card Footer Action -->
@@ -2722,7 +2839,7 @@ const LEDGER_BOOK_RECORDS = [
                 initBsDropdowns('loan-bs-year', 'loan-bs-month', 'loan-bs-day', loan.loanDateBs);
                 currentFormPhotos = Array.isArray(loan.photos) ? [...loan.photos] : [];
                 renderFormPhotosPreview();
-                renderFormPaidYearsBox(loan.loanDateBs.year, loan.paidInterestYears || []);
+                renderFormPaidYearsBox(loan.loanDateBs, loan.paidInterestYears || []);
             } else {
                 title.innerHTML = '<span>📝 नयाँ सापटी विवरण थप्नुहोस्</span>';
                 document.getElementById('edit-loan-id').value = '';
@@ -2731,7 +2848,7 @@ const LEDGER_BOOK_RECORDS = [
                 initBsDropdowns('loan-bs-year', 'loan-bs-month', 'loan-bs-day', TODAY_BS);
                 currentFormPhotos = [];
                 renderFormPhotosPreview();
-                renderFormPaidYearsBox(TODAY_BS.year, []);
+                renderFormPaidYearsBox(TODAY_BS, []);
             }
             updateLiveAmountInWords();
             modal.classList.remove('hidden');
@@ -2797,6 +2914,7 @@ const LEDGER_BOOK_RECORDS = [
                         loanDateBs,
                         notes,
                         paidInterestYears,
+                        paidInterestDates: Object.fromEntries(Object.entries(loans[idx].paidInterestDates || {}).filter(([y]) => paidInterestYears.includes(parseInt(y, 10)))),
                         photos: [...currentFormPhotos]
                     };
                 }
@@ -2967,9 +3085,31 @@ const LEDGER_BOOK_RECORDS = [
                     </button>
                 </div>
 
+                <!-- Option: Pay interest only (any amount) -->
+                <div class="border border-amber-200 bg-amber-50/60 rounded-xl p-4 space-y-3">
+                    <h4 class="text-sm font-bold text-amber-950">२. ब्याज मात्र तिर्ने (खाता नबन्द, साँवा उही)</h4>
+                    <p class="text-xs text-slate-600">ऋणीले ब्याज बापत जति रकम तिर्यो त्यति लेख्नुहोस्। त्यो रकम पाकेको ब्याजबाट घटाइनेछ। पाकेको ब्याज: ${formatNepaliCurrency(calc.interest)}</p>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ब्याज बापत तिरेको रकम (रु.)</label>
+                        <input type="number" id="interest-paid-amount" value="${calc.interest}" min="0" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm font-bold">
+                    </div>
+                    <button onclick="executeInterestPayment('${loan.id}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+                        💰 ब्याज बुझिलिनुहोस्
+                    </button>
+                    ${(Array.isArray(loan.interestPayments) && loan.interestPayments.length > 0) ? `
+                        <div class="space-y-1.5 pt-1">
+                            <div class="text-[11px] font-bold text-slate-600">अघि तिरेको ब्याज:</div>
+                            ${loan.interestPayments.map((ip, i) => `
+                                <div class="flex items-center justify-between gap-2 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs">
+                                    <span>${formatBsDate(ip.dateBs)} — <b>${formatNepaliCurrency(ip.amount)}</b></span>
+                                    <button onclick="removeInterestPayment('${loan.id}', ${i})" class="text-red-600 font-bold hover:underline">हटाउनुहोस्</button>
+                                </div>`).join('')}
+                        </div>` : ''}
+                </div>
+
                 <!-- Option B: Partial Principal Payment or Interest Only Renewal -->
                 <div class="border border-blue-200 bg-blue-50/50 rounded-xl p-4 space-y-3">
-                    <h4 class="text-sm font-bold text-blue-950">२. ब्याज मात्र बुझिलिने वा आंशिक साँवा घटाउने (नवीकरण)</h4>
+                    <h4 class="text-sm font-bold text-blue-950">३. पूरा ब्याज बुझिलिने वा आंशिक साँवा घटाउने (नवीकरण)</h4>
                     <p class="text-xs text-slate-600">
                         यदि ऋणीले पाकेको ब्याज (${formatNepaliCurrency(calc.interest)}) बुझाएर साँवाको केही भाग मात्र तिर्छन् भने तल रकम लेख्नुहोस् (ब्याज मात्र तिरेमा ० लेख्नुहोस्)। मिति ${formatBsDate(calcRefBs)} बाट नयाँ गणना सुरु हुनेछ।
                     </p>
@@ -3007,6 +3147,36 @@ const LEDGER_BOOK_RECORDS = [
             showToast(`${loan.borrowerName} को खाता चुक्ता (बन्द) गरियो।`);
         }
 
+        async function executeInterestPayment(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            const amt = Math.round(parseFloat(document.getElementById('interest-paid-amount').value) || 0);
+            if (amt <= 0) { showToast('ब्याज बापत तिरेको रकम लेख्नुहोस्।', true); return; }
+            const note = `${formatBsDate(calcRefBs)} मा ब्याज बापत ${formatNepaliCurrency(amt)} बुझिलिइयो।`;
+            if (!Array.isArray(loan.interestPayments)) loan.interestPayments = [];
+            loan.interestPayments.push({ id: 'ip-' + Date.now(), dateBs: { ...calcRefBs }, amount: amt, note });
+            loan.history = loan.history || [];
+            loan.history.push(note);
+            await saveAppStateAsync();
+            closeSettleModal();
+            renderDashboard();
+            showToast('ब्याज बुझिलिएको रेकर्ड गरियो।');
+        }
+
+        async function removeInterestPayment(loanId, idx) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan || !Array.isArray(loan.interestPayments)) return;
+            const [removed] = loan.interestPayments.splice(idx, 1);
+            if (removed && removed.note && Array.isArray(loan.history)) {
+                const k = loan.history.lastIndexOf(removed.note);
+                if (k !== -1) loan.history.splice(k, 1);
+            }
+            await saveAppStateAsync();
+            renderDashboard();
+            openSettleModal(loanId);
+            showToast('तिरेको ब्याजको रेकर्ड हटाइयो।');
+        }
+
         async function executePartialRenewal(loanId) {
             const loan = loans.find(l => l.id === loanId);
             if (!loan) return;
@@ -3024,6 +3194,8 @@ const LEDGER_BOOK_RECORDS = [
                 loan.principal = remainingPrincipal;
                 loan.loanDateBs = { ...calcRefBs };
                 loan.paidInterestYears = [];
+                loan.paidInterestDates = {};
+                loan.interestPayments = [];
             }
 
             await saveAppStateAsync();
@@ -3070,6 +3242,10 @@ const LEDGER_BOOK_RECORDS = [
             const grand = Math.round(p + totalInt);
 
             document.getElementById('qc-result').innerHTML = `
+                <div class="flex justify-between text-xs text-slate-600">
+                    <span>जम्मा अवधि (महिनामा):</span>
+                    <span class="font-bold text-slate-900">${toNepaliDigits((yrs * 12) + mos)} महिना ${toNepaliDigits(days)} दिन</span>
+                </div>
                 <div class="flex justify-between text-xs text-slate-600">
                     <span>मासिक ब्याज:</span>
                     <span class="font-bold text-slate-900">${formatNepaliCurrency(monthlyInt)}</span>
@@ -3170,7 +3346,7 @@ const LEDGER_BOOK_RECORDS = [
 
         function renderYearlyInterestTracker(loan) {
             const startYear = (loan.loanDateBs && loan.loanDateBs.year) || TODAY_BS.year;
-            const applicableYears = getApplicableLoanYears(startYear);
+            const applicableYears = getLoanInterestYears(loan);
             const paidYears = Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : [];
 
             const pillsHtml = applicableYears.map(yr => {
@@ -3190,15 +3366,28 @@ const LEDGER_BOOK_RECORDS = [
                 `;
             }).join('');
 
+            const trackCalc = calculateLoanInterest(loan, calcRefBs);
+            const paidLinesHtml = trackCalc.paidDetails.length === 0 ? '' : `
+                <div class="mt-2 space-y-1">
+                    ${trackCalc.paidDetails.map(pd => {
+                        const txt = `<b>${formatBsDate({ year: pd.year, month: loan.loanDateBs.month, day: loan.loanDateBs.day })}</b> सम्मको ब्याज बुझाएको`;
+                        return `<div class="flex items-start justify-between gap-2 text-[10px] bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg px-2 py-1">
+                            <span>✓ ${txt}</span>
+                            <span class="font-extrabold whitespace-nowrap">${formatNepaliCurrency(pd.amount)}</span>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+
             return `
                 <div class="mb-3 bg-slate-50/90 border border-slate-200/90 rounded-xl p-2.5 no-print">
                     <div class="flex items-center justify-between gap-2 mb-1.5">
-                        <span class="text-[11px] font-bold text-slate-700">📅 वार्षिक ब्याज भुक्तानी (कुन वर्ष ब्याज दियो):</span>
+                        <span class="text-[11px] font-bold text-slate-700">📅 वार्षिक ब्याज भुक्तानी (हरेक वर्ष ${loan.loanDateBs ? BS_MONTHS[loan.loanDateBs.month - 1] + ' ' + toNepaliDigits(loan.loanDateBs.day) : ''} सम्म):</span>
                         <span class="text-[10px] font-bold text-emerald-700">${toNepaliDigits(paidYears.filter(y => applicableYears.includes(y)).length)} / ${toNepaliDigits(applicableYears.length)} वर्ष</span>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
-                        ${pillsHtml}
+                        ${pillsHtml || '<span class="text-[10px] text-slate-500">पहिलो वर्ष पूरा भएपछि यहाँ ब्याज चिन्ह लगाउन मिल्नेछ।</span>'}
                     </div>
+                    ${paidLinesHtml}
                 </div>
             `;
         }
@@ -3211,23 +3400,40 @@ const LEDGER_BOOK_RECORDS = [
             }
             const idx = loan.paidInterestYears.indexOf(year);
             if (idx === -1) {
+                // Ticking a year also ticks every earlier year since the loan started
+                const startY = (loan.loanDateBs && loan.loanDateBs.year) || year;
+                const autoYears = [];
+                getLoanInterestYears(loan).forEach(y => {
+                    if (y < year && !loan.paidInterestYears.includes(y)) {
+                        loan.paidInterestYears.push(y);
+                        autoYears.push(y);
+                    }
+                });
                 loan.paidInterestYears.push(year);
                 loan.paidInterestYears.sort((a, b) => a - b);
+                if (!loan.paidInterestDates || typeof loan.paidInterestDates !== 'object') loan.paidInterestDates = {};
+                loan.paidInterestDates[year] = { year: TODAY_BS.year, month: TODAY_BS.month, day: TODAY_BS.day };
                 loan.history = loan.history || [];
                 loan.history.push(`${formatBsDate(TODAY_BS)} मा वि.सं. ${toNepaliDigits(year)} को वार्षिक ब्याज बुझाएको चिन्ह लगाइयो।`);
-                showToast(`वि.सं. ${toNepaliDigits(year)} को ब्याज दिएको चिन्ह लगाइयो।`);
+                showToast(autoYears.length > 0 ? `वि.सं. ${toNepaliDigits(year)} सहित अघिल्ला ${toNepaliDigits(autoYears.length)} वर्षको ब्याज दिएको चिन्ह लगाइयो।` : `वि.सं. ${toNepaliDigits(year)} को ब्याज दिएको चिन्ह लगाइयो।`);
             } else {
                 loan.paidInterestYears.splice(idx, 1);
+                if (loan.paidInterestDates) delete loan.paidInterestDates[year];
+                // Remove this year's tick entry from the history (so it no longer shows in पछिल्लो कारोबार)
+                if (Array.isArray(loan.history)) {
+                    const marker = `वि.सं. ${toNepaliDigits(year)} को वार्षिक ब्याज बुझाएको चिन्ह लगाइयो`;
+                    loan.history = loan.history.filter(h => !String(h).includes(marker));
+                }
                 showToast(`वि.सं. ${toNepaliDigits(year)} को ब्याज चिन्ह हटाइयो।`);
             }
             await saveAppStateAsync();
             renderDashboard();
         }
 
-        function renderFormPaidYearsBox(startYear, selectedYears) {
+        function renderFormPaidYearsBox(startBs, selectedYears) {
             const box = document.getElementById('form-paid-years-box');
             if (!box) return;
-            const years = getApplicableLoanYears(startYear);
+            const years = getLoanInterestYears({ loanDateBs: startBs });
             box.innerHTML = years.map(yr => {
                 const checked = selectedYears.includes(yr) ? 'checked' : '';
                 return `
@@ -3341,12 +3547,12 @@ const LEDGER_BOOK_RECORDS = [
                 : `${toNepaliDigits(calc.duration.years)} वर्ष, ${toNepaliDigits(calc.duration.months)} महिना, ${toNepaliDigits(calc.duration.days)} दिन`;
 
             const startYear = (loan.loanDateBs && loan.loanDateBs.year) || TODAY_BS.year;
-            const applicableYears = getApplicableLoanYears(startYear);
+            const applicableYears = getLoanInterestYears(loan);
             const paidYears = (Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : []).filter(y => applicableYears.includes(y));
             const unpaidYears = applicableYears.filter(y => !paidYears.includes(y));
 
-            const historyItems = Array.isArray(loan.history) && loan.history.length > 0
-                ? loan.history.map((h, i) => `
+            const historyItems = getVisibleHistory(loan).length > 0
+                ? getVisibleHistory(loan).map((h, i) => `
                     <tr>
                         <td style="border:1px solid #cbd5e1; padding:6px 8px; text-align:center;">${toNepaliDigits(i + 1)}</td>
                         <td style="border:1px solid #cbd5e1; padding:6px 8px;">${escapeHtml(h)}</td>
@@ -3426,13 +3632,17 @@ const LEDGER_BOOK_RECORDS = [
                                 </td>
                             </tr>
                             <tr>
-                                <td style="border:1px solid #cbd5e1; padding:7px 10px;">जम्मा पाकेको ब्याज (सुरुदेखि गणना मितिसम्म)</td>
+                                <td style="border:1px solid #cbd5e1; padding:7px 10px;">जम्मा पाकेको ब्याज (सुरुदेखि गणना मितिसम्म)<br><span style="font-size:10px; color:#475569;">${toNepaliDigits(calc.duration.years * 12 + calc.duration.months)} महिना ${toNepaliDigits(calc.duration.days)} दिन × मासिक ${formatNepaliCurrency(calc.monthlyInterestAmount)}</span></td>
                                 <td style="border:1px solid #cbd5e1; padding:7px 10px; text-align:right;">${formatNepaliCurrency(calc.rawInterest)}</td>
                             </tr>
                             <tr>
                                 <td style="border:1px solid #cbd5e1; padding:7px 10px;">बुझाइसकेको वार्षिक ब्याज कट्टी (${toNepaliDigits(calc.paidYearsCount)} वर्ष)</td>
                                 <td style="border:1px solid #cbd5e1; padding:7px 10px; text-align:right; color:#047857;">- ${formatNepaliCurrency(calc.paidYearsDeduction)}</td>
                             </tr>
+                            ${calc.extraInterestPaid > 0 ? `<tr>
+                                <td style="border:1px solid #cbd5e1; padding:7px 10px;">ब्याज बापत तिरेको रकम</td>
+                                <td style="border:1px solid #cbd5e1; padding:7px 10px; text-align:right; color:#047857;">- ${formatNepaliCurrency(calc.extraInterestPaid)}</td>
+                            </tr>` : ''}
                             <tr>
                                 <td style="border:1px solid #cbd5e1; padding:7px 10px; font-weight:700;">तिर्न बाँकी खुद ब्याज</td>
                                 <td style="border:1px solid #cbd5e1; padding:7px 10px; text-align:right; font-weight:700;">
@@ -3527,7 +3737,7 @@ const LEDGER_BOOK_RECORDS = [
                 const c = calcs[i], isS = l.status === 'settled';
                 const rateText = l.interestType === 'monthly_sayakada' ? 'मासिक ' + toNepaliDigits(l.interestRate) + '%' : 'वार्षिक ' + toNepaliDigits(l.interestRate) + '%';
                 const dur = c.duration.isFuture ? 'भविष्यको मिति' : toNepaliDigits(c.duration.years) + ' वर्ष, ' + toNepaliDigits(c.duration.months) + ' महिना, ' + toNepaliDigits(c.duration.days) + ' दिन';
-                const app = getApplicableLoanYears(l.loanDateBs ? l.loanDateBs.year : TODAY_BS.year);
+                const app = getLoanInterestYears(l);
                 const paid = (l.paidInterestYears || []).filter(y => app.includes(y));
                 const unpaid = app.filter(y => !paid.includes(y));
                 const yrs = a => a.length ? a.map(y => 'वि.सं. ' + toNepaliDigits(y)).join(', ') : 'कुनै छैन';
@@ -3548,9 +3758,9 @@ const LEDGER_BOOK_RECORDS = [
                     row('ब्याज बाँकी वर्ष', yrs(unpaid)) +
                     (l.notes ? row('कैफियत', escapeHtml(l.notes)) : '') +
                     '</table>';
-                if (Array.isArray(l.history) && l.history.length) {
+                if (getVisibleHistory(l).length) {
                     html += '<div style="margin-top:8px;font-size:12px;font-weight:700;">कारोबार इतिहास:</div><ol style="margin:4px 0 0 18px;font-size:12px;">' +
-                        l.history.map(h => '<li>' + escapeHtml(h) + '</li>').join('') + '</ol>';
+                        getVisibleHistory(l).map(h => '<li>' + escapeHtml(h) + '</li>').join('') + '</ol>';
                 }
                 if (photos.length) {
                     html += '<div class="no-print" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;">' +
