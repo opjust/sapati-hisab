@@ -755,6 +755,21 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">सम्पर्क मोबाइल नम्बर</label>
                         <input type="text" id="borrower-phone" placeholder="उदाहरण: ९८४८xxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
                     </div>
+                <div class="sm:col-span-2 grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">बुबा / पतिको नाम (मेमोका लागि)</label>
+                        <input type="text" id="father-name" placeholder="उदाहरण: अर्जुन धामी" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">सम्बन्ध</label>
+                        <select id="father-relation" class="w-full px-2 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            <option value="छोरा">छोरा</option><option value="छोरी">छोरी</option><option value="श्रीमती">श्रीमती</option>
+                        </select>
+                    </div>
+                </div>
+                <label class="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                    <input type="checkbox" id="memo-after-save" checked class="w-4 h-4"> नयाँ सापटी सेभ गरेपछि मेमो PDF डाउनलोड गर्नुहोस्
+                </label>
                 </div>
 
                 <!-- Location Selection (Dilasaini Wards + Custom) -->
@@ -1052,6 +1067,7 @@
                 <button onclick="closeStatementModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50">
                     बन्द गर्नुहोस्
                 </button>
+                <button onclick="downloadMemoPdf(loans.find(l => l.id === currentStatementLoanId))" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow">📄 मेमो PDF</button>
                 <button onclick="triggerStatementPrint()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow flex items-center gap-2">
                     <span>🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</span>
                 </button>
@@ -1064,6 +1080,7 @@
         <div id="print-area-header" class="text-center border-b-2 border-black pb-3 mb-4">
             <h1 class="text-xl font-bold">सापटी तथा ब्याज हिसाब किताब खाता</h1>
             <p class="text-sm">डिलासैनी गाउँपालिका, बैतडी • प्रिन्ट मिति: <span id="print-date"></span></p>
+            <p class="text-sm font-bold">रकम दिने (साहु): गंगा दत्त पन्त</p>
         </div>
         <div id="print-table-container"></div>
     </div>
@@ -1861,6 +1878,102 @@ const LEDGER_BOOK_RECORDS = [
                 return { label, name: nm, wards: w };
             });
         }));
+
+        const LENDER_NAME = 'गंगा दत्त पन्त';
+
+        function jpegToPdfBlob(dataUrl, w, h) {
+            const bin = atob(dataUrl.split(',')[1]);
+            const img = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+            const enc = t => new TextEncoder().encode(t);
+            const parts = [], off = [];
+            let pos = 0;
+            const push = u => { parts.push(u); pos += u.length; };
+            const obj = (n, body) => { off[n] = pos; push(enc(n + ' 0 obj\n' + body + '\nendobj\n')); };
+            push(enc('%PDF-1.4\n'));
+            obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+            obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+            obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+            const content = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+            obj(4, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+            off[5] = pos;
+            push(enc('5 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>\nstream\n'));
+            push(img);
+            push(enc('\nendstream\nendobj\n'));
+            const xref = pos;
+            let x = 'xref\n0 6\n0000000000 65535 f \n';
+            for (let n = 1; n <= 5; n++) x += String(off[n]).padStart(10, '0') + ' 00000 n \n';
+            x += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+            push(enc(x));
+            return new Blob(parts, { type: 'application/pdf' });
+        }
+
+        async function downloadMemoPdf(loan) {
+            if (!loan) { showToast('सापटी भेटिएन।', true); return; }
+            try {
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                const W = 1240, H = 1754, STEP = 64, TOP = 250;
+                const FONT = '"Noto Sans Devanagari","Mukta","Mangal","Nirmala UI",sans-serif';
+                const c = document.createElement('canvas'); c.width = W; c.height = H;
+                const g = c.getContext('2d');
+                g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+                g.strokeStyle = '#a9bbdc'; g.lineWidth = 2;
+                for (let y = TOP; y < H - 40; y += STEP) { g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke(); }
+                g.fillStyle = '#111111'; g.textBaseline = 'alphabetic';
+                // header: Memo / borrower name / Date
+                g.textAlign = 'left'; g.font = '56px Georgia, "Times New Roman", serif'; g.fillText('Memo', 60, 170);
+                g.textAlign = 'center'; g.font = 'bold 54px ' + FONT; g.fillText(loan.borrowerName, W / 2, 120);
+                g.textAlign = 'right'; g.font = '40px Georgia, "Times New Roman", serif';
+                g.fillText('Date: ' + formatBsDate(loan.loanDateBs), W - 60, 215);
+                // body text
+                const loc = getAllLocations().find(l => l.id === loan.locationId);
+                const munFull = loc ? String(loc.municipality) : 'डिलासैनी गाउँपालिका, बैतडी';
+                const mi = munFull.lastIndexOf(', ');
+                const palika = mi >= 0 ? munFull.slice(0, mi) : munFull;
+                const dist = mi >= 0 ? munFull.slice(mi + 2) : '';
+                const ward = loc ? toNepaliDigits(ndig(loc.ward)) : '';
+                const village = loc ? loc.village : '';
+                const rel = loan.fatherName ? loan.fatherName + 'को ' + (loan.fatherRelation || 'छोरा') + ' ' : '';
+                const rate = (loan.interestType === 'monthly_sayakada' ? 'मासिक ' : 'वार्षिक ') + toNepaliDigits(loan.interestRate) + '%';
+                const d = loan.loanDateBs;
+                const para = (dist ? 'जिल्ला ' + dist + ', ' : '') + palika + 'को वडा नं. ' + ward + ', ' + village + ' बस्ने ' + rel + loan.borrowerName +
+                    ' ले ' + LENDER_NAME + ' सँग ' + rate + ' का दरले ' + formatNepaliCurrency(loan.principal) + '। (' + formatAmountInWords(loan.principal) +
+                    ') सापटी लिएको छु। यसमा फरक पर्ने भए पनि यही वादे अनुसार सहुँला, बुझाउँला भनी सही गरिदिएँ। मिति ' +
+                    toNepaliDigits(d.year) + ' साल ' + BS_MONTHS[d.month - 1] + ' ' + toNepaliDigits(d.day) + ' गते।';
+                g.textAlign = 'left'; g.font = '40px ' + FONT;
+                const maxW = W - 150; const lines = []; let cur = '';
+                para.split(' ').forEach(wd => {
+                    const t = cur ? cur + ' ' + wd : wd;
+                    if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t;
+                });
+                if (cur) lines.push(cur);
+                let ry = TOP + STEP;
+                lines.forEach(t => { g.fillText(t, 70, ry - 16); ry += STEP; });
+                g.fillText('शुभम् ------', 70, ry - 16); ry += STEP;
+                g.fillText('नाम: ' + loan.borrowerName, 300, ry - 16); ry += STEP * 2;
+                g.font = 'bold 40px ' + FONT;
+                g.fillText('रकम दिने (साहु): ' + LENDER_NAME, 70, ry - 16);
+                // signature lines
+                const sy = Math.max(ry + STEP * 3, H - 360);
+                g.strokeStyle = '#475569'; g.setLineDash([8, 6]); g.lineWidth = 2;
+                g.beginPath(); g.moveTo(80, sy); g.lineTo(520, sy); g.moveTo(W - 520, sy); g.lineTo(W - 80, sy); g.stroke();
+                g.setLineDash([]); g.font = '34px ' + FONT; g.textAlign = 'center';
+                g.fillText('ऋणीको सही / औँठा छाप', 300, sy + 48);
+                g.fillText('साहु: ' + LENDER_NAME + ' को सही', W - 300, sy + 48);
+                g.font = '32px ' + FONT; g.textAlign = 'left';
+                g.fillText('साक्षी: ............................................', 80, sy + 150);
+                const blob = jpegToPdfBlob(c.toDataURL('image/jpeg', 0.92), W, H);
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'Memo-' + String(loan.id) + '.pdf';
+                document.body.appendChild(a); a.click();
+                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+                showToast('मेमो PDF डाउनलोड भयो।');
+            } catch (err) {
+                showToast('PDF बनाउन सकिएन: ' + err.message, true);
+            }
+        }
+
         const ndig = v => String(v).replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c));
         function geoDistrictOf(mun) {
             const m = String(mun || ''), i = m.lastIndexOf(', ');
@@ -2534,6 +2647,8 @@ const LEDGER_BOOK_RECORDS = [
                 document.getElementById('edit-loan-id').value = loan.id;
                 document.getElementById('borrower-name').value = loan.borrowerName;
                 document.getElementById('borrower-phone').value = loan.phone || '';
+                document.getElementById('father-name').value = loan.fatherName || '';
+                document.getElementById('father-relation').value = loan.fatherRelation || 'छोरा';
                 document.getElementById('loan-location').value = loan.locationId; syncLocTriplet();
                 document.getElementById('loan-principal').value = loan.principal;
                 document.getElementById('interest-type').value = loan.interestType;
@@ -2566,6 +2681,8 @@ const LEDGER_BOOK_RECORDS = [
             const editId = document.getElementById('edit-loan-id').value;
             const borrowerName = document.getElementById('borrower-name').value.trim();
             const phone = document.getElementById('borrower-phone').value.trim();
+            const fatherName = document.getElementById('father-name').value.trim();
+            const fatherRelation = document.getElementById('father-relation').value;
             let locationId = document.getElementById('loan-location').value;
             if (!locationId) {
                 const pm = document.getElementById('loc-palika').value, wd = document.getElementById('loc-ward').value, vg = document.getElementById('loc-gau').value.trim();
@@ -2605,6 +2722,8 @@ const LEDGER_BOOK_RECORDS = [
                         ...loans[idx],
                         borrowerName,
                         phone,
+                        fatherName,
+                        fatherRelation,
                         locationId,
                         locationLabel,
                         principal,
@@ -2622,6 +2741,8 @@ const LEDGER_BOOK_RECORDS = [
                     id: 'loan-' + Date.now(),
                     borrowerName,
                     phone,
+                    fatherName,
+                    fatherRelation,
                     locationId,
                     locationLabel,
                     principal,
@@ -2635,6 +2756,7 @@ const LEDGER_BOOK_RECORDS = [
                     history: [`${formatBsDate(TODAY_BS)} मा ${formatNepaliCurrency(principal)} सापटी दर्ता गरिएको।`]
                 };
                 loans.unshift(newLoan);
+                if (document.getElementById('memo-after-save').checked) { setTimeout(() => downloadMemoPdf(newLoan), 400); }
                 showToast('नयाँ सापटी खाता सुरक्षित गरियो।');
             }
 
@@ -3056,6 +3178,8 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('print-area-header').innerHTML = `
                 <h1 class="text-xl font-bold">${escapeHtml(titleText)}</h1>
                 <p class="text-sm">डिलासैनी गाउँपालिका, बैतडी • प्रिन्ट/PDF मिति: ${formatBsDate(TODAY_BS)} वि.सं. (गणना मिति: ${formatBsDate(calcRefBs)})</p>
+            
+                <p class="text-sm font-bold">रकम दिने (साहु): ${LENDER_NAME}</p>
             `;
 
             let sumPrincipal = 0;
@@ -3192,6 +3316,10 @@ const LEDGER_BOOK_RECORDS = [
 
                     <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px;">
                         <tr>
+                            <td style="border:1px solid #cbd5e1; padding:7px 10px; background:#f8fafc; width:28%;">रकम दिने (साहु):</td>
+                            <td style="border:1px solid #cbd5e1; padding:7px 10px; font-weight:800; font-size:14px;">${LENDER_NAME}</td>
+                        </tr>
+                        <tr>
                             <td style="border:1px solid #cbd5e1; padding:7px 10px; background:#f8fafc; width:28%;">ऋणीको नाम:</td>
                             <td style="border:1px solid #cbd5e1; padding:7px 10px; font-weight:800; font-size:14px;">${escapeHtml(loan.borrowerName)}</td>
                         </tr>
@@ -3283,14 +3411,16 @@ const LEDGER_BOOK_RECORDS = [
                             <div style="border-top:1px dashed #475569; padding-top:4px;">ऋणीको सही / औँठा छाप</div>
                         </div>
                         <div style="text-align:center; width:40%;">
-                            <div style="border-top:1px dashed #475569; padding-top:4px;">साहु / हिसाब राख्नेको सही</div>
+                            <div style="border-top:1px dashed #475569; padding-top:4px;">साहु: ${LENDER_NAME} को सही</div>
                         </div>
                     </div>
                 </div>
             `;
         }
 
+        let currentStatementLoanId = null;
         function openIndividualStatement(loanId) {
+            currentStatementLoanId = loanId;
             const loan = loans.find(l => l.id === loanId);
             if (!loan) return;
             const statementHtml = buildIndividualStatementHtml(loan);
