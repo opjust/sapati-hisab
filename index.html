@@ -512,6 +512,9 @@
                 <span id="live-save-status" class="block bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-lg font-bold text-xs">
                     ✓ ब्राउजरमा सुरक्षित
                 </span>
+                <button type="button" data-close onclick="openSettledList()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>✅ चुक्ता भएकाको विवरण (पैसा तिरिसकेका)</span>
+                </button>
                 <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>☁️ Google Drive सिङ्क (आफैं सेभ)</span>
                 </button>
@@ -643,8 +646,7 @@
                     <option value="interest_unpaid">यो वर्ष ब्याज नदिएको (बाँकी)</option>
                     <option value="interest_paid">यो वर्ष ब्याज दिएको (बुझाएको)</option>
                     <option value="overdue">१ वर्ष पूरा भएका मात्र</option>
-                    <option value="settled">चुक्ता भइसकेका (बन्द खाता)</option>
-                    <option value="all">सबै विवरणहरू</option>
+                    <option value="all">सबै (तिर्न बाँकी)</option>
                 </select>
                 <button onclick="openLocationModal()" title="नयाँ स्थान थप्नुहोस्" class="fc-btn" style="background:#f0fdfa;color:#115e59;border:1px solid #99f6e4;">📍+</button>
             </div>
@@ -3108,6 +3110,87 @@ const LEDGER_BOOK_RECORDS = [
             setInterval(checkTenDays, 6 * 3600 * 1000);
         })();
 
+        /* ---- चुक्ता भएका (पैसा तिरिसकेका) को विवरण: ☰ मेनुभित्र, आफ्नै खोजसहित ---- */
+        (function () {
+            let box = null;
+            const esc = t => { try { return escapeHtml(String(t == null ? '' : t)); } catch (e) { return String(t == null ? '' : t).replace(/[<>&"]/g, ''); } };
+            function settledLoans(q) {
+                q = (q || '').trim().toLowerCase();
+                return (Array.isArray(loans) ? loans : []).filter(l => l.status === 'settled').filter(l => {
+                    if (!q) return true;
+                    const hay = [l.borrowerName, l.fatherName, l.phone, l.locationLabel, l.notes].join(' ').toLowerCase();
+                    return hay.includes(q);
+                });
+            }
+            function render() {
+                if (!box) return;
+                const q = box.querySelector('#stl-q').value;
+                const list = settledLoans(q);
+                const all = settledLoans('').length;
+                const shown = list.slice(0, 100);
+                box.querySelector('#stl-count').textContent = 'चुक्ता भएका खाता: ' + toNepaliDigits(all) + (q.trim() ? ' • भेटिए: ' + toNepaliDigits(list.length) : '');
+                const out = box.querySelector('#stl-list');
+                if (!shown.length) { out.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 8px">' + (all ? 'कुनै मिल्ने खाता भेटिएन।' : 'अहिलेसम्म कुनै खाता चुक्ता भएको छैन।') + '</div>'; return; }
+                out.innerHTML = shown.map(l => {
+                    let d = ''; try { d = l.settledDateBs ? formatBsDate(l.settledDateBs) : ''; } catch (e) {}
+                    let paid = ''; try { paid = l.settledTotalAmount ? formatNepaliCurrency(l.settledTotalAmount) : ''; } catch (e) {}
+                    let pr = ''; try { pr = formatNepaliCurrency(l.principal); } catch (e) {}
+                    return '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px">'
+                        + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
+                        + '<div style="min-width:0"><div style="font-weight:800;font-size:15px;color:#0f172a">' + esc(l.borrowerName) + '</div>'
+                        + (l.fatherName ? '<div style="font-size:12px;color:#475569">' + esc(l.fatherName) + 'को ' + esc(l.fatherRelation || 'छोरा') + '</div>' : '')
+                        + (l.locationLabel ? '<div style="font-size:12px;color:#475569">📍 ' + esc(l.locationLabel) + '</div>' : '') + '</div>'
+                        + '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;white-space:nowrap">✓ चुक्ता</span></div>'
+                        + '<div style="font-size:12px;color:#334155;margin-top:6px;line-height:1.6">साँवा: <b>' + pr + '</b>'
+                        + (paid ? ' • जम्मा बुझाएको: <b>' + paid + '</b>' : '')
+                        + (d ? '<br>चुक्ता मिति: <b>' + esc(d) + '</b>' : '') + '</div>'
+                        + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-id="' + esc(l.id) + '" class="stl-view" style="padding:7px 12px;border-radius:10px;background:#065f46;color:#fff;font-weight:700;font-size:12px">👁️ पूरा विवरण</button>'
+                        + '<button type="button" data-id="' + esc(l.id) + '" class="stl-undo" style="padding:7px 12px;border-radius:10px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:700;font-size:12px">↩️ फिर्ता सक्रिय गर्नुहोस्</button></div></div>';
+                }).join('') + (list.length > shown.length ? '<div style="text-align:center;font-size:12px;color:#64748b">पहिलो १०० मात्र देखाइएको छ — खोजेर साँघुर्‍याउनुहोस्।</div>' : '');
+                out.querySelectorAll('.stl-view').forEach(b => b.onclick = () => { const id = b.getAttribute('data-id'); close(); try { openPersonDetail(id); } catch (e) {} });
+                out.querySelectorAll('.stl-undo').forEach(b => b.onclick = () => reopen(b.getAttribute('data-id')));
+            }
+            // गल्तीले चुक्ता गरिएको खाता फेरि सक्रिय (तिर्न बाँकी) बनाउने
+            async function reopen(id) {
+                const l = (Array.isArray(loans) ? loans : []).find(x => x.id === id);
+                if (!l) return;
+                if (!window.confirm(l.borrowerName + ' को खाता फेरि सक्रिय (तिर्न बाँकी) बनाउने?')) return;
+                if (!(Number(l.principal) > 0)) {
+                    const v = window.prompt('यो खातामा साँवा रकम कति थियो? (अङ्कमा लेख्नुहोस्)', l.settledPrincipalBackup || '');
+                    const n = parseFloat(String(v || '').replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)).replace(/[,\s]/g, ''));
+                    if (!(n > 0)) { try { showToast('साँवा रकम मिलेन, फिर्ता गरिएन।', true); } catch (e) {} return; }
+                    l.principal = n;
+                }
+                l.status = 'active';
+                delete l.settledDateBs; delete l.settledTotalAmount; delete l.settledPrincipalBackup;
+                l.history = l.history || [];
+                try { l.history.push(formatBsDate(calcRefBs) + ' मा चुक्ता रद्द गरी खाता फेरि सक्रिय गरियो।'); } catch (e) {}
+                try { await saveAppStateAsync(); } catch (e) {}
+                try { renderDashboard(); } catch (e) {}
+                render();
+                try { showToast('✅ ' + l.borrowerName + ' को खाता फेरि सक्रिय भयो।'); } catch (e) {}
+            }
+            function close() { if (box) { box.remove(); box = null; } }
+            window.openSettledList = function () {
+                close();
+                box = document.createElement('div');
+                box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden';
+                box.innerHTML = '<div style="background:#f8fafc;border-radius:16px;max-width:560px;width:100%;display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)">'
+                    + '<div style="background:#064e3b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0"><div><div style="font-size:11px;color:#a7f3d0;font-weight:600">पैसा तिरिसकेका</div><b style="font-size:17px">✅ चुक्ता भएकाको विवरण</b></div><button type="button" id="stl-x" style="font-size:20px;color:#fff">✕</button></div>'
+                    + '<div style="padding:10px 12px;background:#fff;border-bottom:1px solid #e2e8f0;flex-shrink:0"><div style="display:flex;gap:6px"><input id="stl-q" type="text" placeholder="नाम, फोन वा गाउँ खोज्नुहोस्..." style="flex:1;min-width:0;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px"><button type="button" id="stl-go" style="padding:9px 12px;border-radius:10px;background:#f59e0b;color:#1c1917;font-weight:800;font-size:13px">🔍 खोज्नुहोस्</button><button type="button" id="stl-clr" style="padding:9px 11px;border-radius:10px;background:#e2e8f0;font-weight:800">✕</button></div><div id="stl-count" style="font-size:12px;color:#475569;margin-top:6px"></div></div>'
+                    + '<div id="stl-list" style="padding:10px 12px;overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch"></div></div>';
+                document.body.appendChild(box);
+                box.addEventListener('click', e => { if (e.target === box) close(); });
+                box.querySelector('#stl-x').onclick = close;
+                const inp = box.querySelector('#stl-q');
+                inp.addEventListener('input', render);
+                inp.addEventListener('keydown', e => { if (e.key === 'Enter') { render(); inp.blur(); } });
+                box.querySelector('#stl-go').onclick = () => { render(); inp.blur(); };
+                box.querySelector('#stl-clr').onclick = () => { inp.value = ''; render(); };
+                render();
+            };
+        })();
+
         /* ---- कैफियत बाकस: लेख्दै जाँदा आफैं ठूलो हुने ---- */
         (function () {
             function attach() {
@@ -3263,6 +3346,8 @@ const LEDGER_BOOK_RECORDS = [
 
             // Apply Filters for Display (In Search-Results-Only mode, search across ALL records without hiding by status/location)
             const filtered = enrichedLoans.filter(({ loan, calc, isThisYear, isThisMonth }) => {
+                // चुक्ता भइसकेकाको विवरण ☰ मेनुमा सारिएको छ; मुख्य सूची र खोजमा तिर्न बाँकी मात्र
+                if (loan.status === 'settled') return false;
                 if (!isSearchResultsOnlyMode) {
                     const paidYears = Array.isArray(loan.paidInterestYears) ? loan.paidInterestYears : [];
                     const isCurrentYearInterestPaid = paidYears.includes(currentBsYear);
@@ -3908,6 +3993,7 @@ const LEDGER_BOOK_RECORDS = [
             loan.history.push(`${formatBsDate(calcRefBs)} मा ब्याज ${formatNepaliCurrency(calc.interest)} र साँवा ${formatNepaliCurrency(principalPaid)} बुझी बाँकी साँवा ${formatNepaliCurrency(remainingPrincipal)} कायम गरियो।`);
 
             if (remainingPrincipal <= 0) {
+                loan.settledPrincipalBackup = loan.principal;
                 loan.status = 'settled';
                 loan.principal = 0;
             } else {
