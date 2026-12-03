@@ -954,16 +954,17 @@
     <!-- ===================================================================== -->
     <!-- MODAL 3: SETTLE / INTEREST COLLECTION / RENEW MODAL                   -->
     <!-- ===================================================================== -->
-    <div id="settle-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-                <h3 class="text-lg font-bold flex items-center gap-2">
-                    <span>💸 ब्याज बुझिलिने / साँवा चुक्ता गर्ने</span>
-                </h3>
-                <button onclick="closeSettleModal()" class="text-slate-300 hover:text-white text-xl">✕</button>
+    <div id="settle-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4" style="overflow:hidden;">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto" style="display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);">
+            <div class="bg-slate-900 text-white px-6 py-3 flex items-center justify-between" style="flex-shrink:0;">
+                <div class="min-w-0 pr-2">
+                    <div class="text-[11px] text-slate-300 font-semibold">💸 ब्याज बुझिलिने / साँवा चुक्ता गर्ने</div>
+                    <h3 id="settle-modal-name" class="font-extrabold text-lg leading-tight truncate"></h3>
+                </div>
+                <button onclick="closeSettleModal()" class="text-slate-300 hover:text-white text-xl shrink-0">✕</button>
             </div>
 
-            <div id="settle-modal-body" class="p-6 space-y-4">
+            <div id="settle-modal-body" class="p-6 space-y-4" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;">
                 <!-- Populated dynamically -->
             </div>
         </div>
@@ -1022,14 +1023,17 @@
     <!-- ===================================================================== -->
     <!-- MODAL 5: FULLSCREEN PHOTO VIEWER & QUICK CAMERA ADD                   -->
     <!-- ===================================================================== -->
-    <div id="person-detail-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-3 overflow-y-auto no-print">
-        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-emerald-900 text-white px-5 py-3 flex items-center justify-between">
-                <h3 class="font-bold text-base">👁️ एक मान्छेको पूरा विवरण</h3>
-                <button onclick="closePersonDetail()" class="text-slate-200 hover:text-white text-xl">✕</button>
+    <div id="person-detail-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-3 no-print" style="overflow:hidden;">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto" style="display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);">
+            <div class="bg-emerald-900 text-white px-5 py-3 flex items-center justify-between" style="flex-shrink:0;position:sticky;top:0;z-index:5;">
+                <div class="min-w-0 pr-2">
+                    <div class="text-[11px] text-emerald-200 font-semibold">👁️ एक मान्छेको पूरा विवरण</div>
+                    <h3 id="person-detail-name" class="font-extrabold text-lg leading-tight truncate"></h3>
+                </div>
+                <button onclick="closePersonDetail()" class="text-slate-200 hover:text-white text-xl shrink-0">✕</button>
             </div>
-            <div id="person-detail-body" class="p-4 sm:p-5 max-h-[78vh] overflow-y-auto bg-slate-50 space-y-4"></div>
-            <div class="bg-white px-5 py-3 border-t border-slate-200 flex flex-wrap justify-end gap-2">
+            <div id="person-detail-body" class="p-4 sm:p-5 overflow-y-auto bg-slate-50 space-y-4" style="flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;"></div>
+            <div class="bg-white px-5 py-3 border-t border-slate-200 flex flex-wrap justify-end gap-2" style="flex-shrink:0;">
                 <button onclick="closePersonDetail()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm">बन्द गर्नुहोस्</button>
                 <button onclick="printPersonDetail()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm">🖨️ प्रिन्ट / PDF</button>
             </div>
@@ -3837,6 +3841,8 @@ const LEDGER_BOOK_RECORDS = [
                 </div>
             `;
 
+            document.getElementById('settle-modal-name').textContent = loan.borrowerName || '';
+            document.getElementById('settle-modal-body').scrollTop = 0;
             document.getElementById('settle-modal').classList.remove('hidden');
         }
 
@@ -4510,6 +4516,8 @@ const LEDGER_BOOK_RECORDS = [
             if (!loan) return;
             currentPersonLoanId = loanId;
             document.getElementById('person-detail-body').innerHTML = buildPersonDetailHtml(loan);
+            document.getElementById('person-detail-name').textContent = loan.borrowerName || '';
+            document.getElementById('person-detail-body').scrollTop = 0;
             document.getElementById('person-detail-modal').classList.remove('hidden');
         }
         function closePersonDetail() { document.getElementById('person-detail-modal').classList.add('hidden'); }
