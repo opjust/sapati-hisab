@@ -2699,7 +2699,7 @@ const LEDGER_BOOK_RECORDS = [
                 const banner = document.getElementById('search-only-banner');
                 const ref = (banner && !banner.classList.contains('hidden')) ? banner : document.getElementById('loans-container');
                 const hdr = document.getElementById('app-header');
-                if (ref) target = Math.max(0, ref.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 4);
+                if (ref) target = Math.max(0, ref.getBoundingClientRect().top + window.scrollY - (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 0) - 12);
             }
             __lastSearchKey = key;
             window.scrollTo(0, target);
@@ -2710,7 +2710,7 @@ const LEDGER_BOOK_RECORDS = [
         /* Header height -> used by sticky borrower names */
         function updateHeaderHeightVar() {
             const h = document.getElementById('app-header');
-            if (h) document.documentElement.style.setProperty('--hdr-h', Math.ceil(h.getBoundingClientRect().height) - 5 + 'px');
+            if (h) document.documentElement.style.setProperty('--hdr-h', Math.ceil(h.getBoundingClientRect().height) + 'px');
         }
         window.addEventListener('resize', updateHeaderHeightVar);
         window.addEventListener('load', updateHeaderHeightVar);
