@@ -2699,7 +2699,7 @@ const LEDGER_BOOK_RECORDS = [
                 const banner = document.getElementById('search-only-banner');
                 const ref = (banner && !banner.classList.contains('hidden')) ? banner : document.getElementById('loans-container');
                 const hdr = document.getElementById('app-header');
-                if (ref) target = Math.max(0, ref.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 8);
+                if (ref) target = Math.max(0, ref.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 4);
             }
             __lastSearchKey = key;
             window.scrollTo(0, target);
@@ -2710,11 +2710,17 @@ const LEDGER_BOOK_RECORDS = [
         /* Header height -> used by sticky borrower names */
         function updateHeaderHeightVar() {
             const h = document.getElementById('app-header');
-            if (h) document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+            if (h) document.documentElement.style.setProperty('--hdr-h', Math.ceil(h.getBoundingClientRect().height) - 5 + 'px');
         }
         window.addEventListener('resize', updateHeaderHeightVar);
         window.addEventListener('load', updateHeaderHeightVar);
         setTimeout(updateHeaderHeightVar, 300);
+        setTimeout(updateHeaderHeightVar, 1200);
+        if (window.ResizeObserver) {
+            const __hdrEl = document.getElementById('app-header');
+            if (__hdrEl) new ResizeObserver(updateHeaderHeightVar).observe(__hdrEl);
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateHeaderHeightVar);
 
 
         /* ---- Voice summary of a person's account (Nepali) ---- */
