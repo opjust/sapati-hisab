@@ -1337,11 +1337,13 @@
             return (isNeg ? '-रु. ' : 'रु. ') + toNepaliDigits(formatted);
         }
 
+        const MIN_DAYS_FOR_EXTRA_MONTH = 16;
+
         function calculateBsDuration(startBs, endBs) {
             const startTotal = (startBs.year * 360) + ((startBs.month - 1) * 30) + startBs.day;
             const endTotal = (endBs.year * 360) + ((endBs.month - 1) * 30) + endBs.day;
             if (endTotal < startTotal) {
-                return { years: 0, months: 0, days: 0, totalMonthsExact: 0, isOneYearCompleted: false, isFuture: true };
+                return { years: 0, months: 0, days: 0, totalMonthsExact: 0, billableMonths: 0, extraMonthCounted: false, isOneYearCompleted: false, isFuture: true };
             }
 
             let years = endBs.year - startBs.year;
@@ -1361,10 +1363,13 @@
             }
 
             const totalMonths = (years * 12) + months;
-            const totalMonthsExact = totalMonths + (days / 30);
+            // Rule: leftover days >= 16 count as one full month; fewer than 16 days are ignored
+            const extraMonthCounted = days >= MIN_DAYS_FOR_EXTRA_MONTH;
+            const billableMonths = totalMonths + (extraMonthCounted ? 1 : 0);
+            const totalMonthsExact = billableMonths;
             const isOneYearCompleted = totalMonths >= 12;
 
-            return { years, months, days, totalMonthsExact, isOneYearCompleted, isFuture: false };
+            return { years, months, days, totalMonthsExact, billableMonths, extraMonthCounted, isOneYearCompleted, isFuture: false };
         }
 
         function calculateLoanInterest(loan, refBs) {
@@ -1408,6 +1413,7 @@
                 extraInterestPaid,
                 paidDetails,
                 totalMonthsExact: duration.totalMonthsExact,
+                billableMonths: duration.billableMonths || 0,
                 interest,
                 totalPayable
             };
@@ -1448,23 +1454,57 @@
 
         function bsKey(b) { return (b.year * 372) + ((b.month - 1) * 31) + b.day; }
 
-        // Year-wise month breakdown of interest (loan date -> reference date)
+        // Month-by-month interest breakdown (each row = one full month counted from the loan day)
+        function bsDaysInMonth(y, m) {
+            return (BS_CALENDAR_DATA[y] && BS_CALENDAR_DATA[y][m - 1]) || 30;
+        }
+
+        function bsAddMonths(bs, n) {
+            const idx = (bs.year * 12) + (bs.month - 1) + n;
+            const y = Math.floor(idx / 12);
+            const m = (idx % 12) + 1;
+            return { year: y, month: m, day: Math.min(bs.day, bsDaysInMonth(y, m)) };
+        }
+
         function getMonthlyBreakdown(loan, refBs) {
             const rows = [];
             if (!loan.loanDateBs) return rows;
+            const d = calculateBsDuration(loan.loanDateBs, refBs);
+            if (d.isFuture) return rows;
             const principal = Number(loan.principal) || 0;
             const rate = Number(loan.interestRate) || 0;
             const mFrac = loan.interestType === 'monthly_sayakada' ? (rate / 100) : ((rate / 100) / 12);
             const mAmt = principal * mFrac;
-            for (let y = loan.loanDateBs.year; y <= refBs.year; y++) {
-                const yStart = { year: y, month: 1, day: 1 };
-                const yEnd = { year: y + 1, month: 1, day: 1 };
-                const s0 = bsKey(loan.loanDateBs) > bsKey(yStart) ? loan.loanDateBs : yStart;
-                const e0 = bsKey(refBs) < bsKey(yEnd) ? refBs : yEnd;
-                if (bsKey(e0) <= bsKey(s0)) continue;
-                const d = calculateBsDuration(s0, e0);
-                if (d.isFuture) continue;
-                rows.push({ year: y, months: d.totalMonthsExact, dur: d, interest: mAmt * d.totalMonthsExact, from: s0, to: e0 });
+            const fullMonths = (d.years * 12) + d.months;
+            let cumulative = 0;
+            for (let k = 0; k < fullMonths; k++) {
+                cumulative += mAmt;
+                rows.push({
+                    no: k + 1,
+                    label: '१ महिना',
+                    from: bsAddMonths(loan.loanDateBs, k),
+                    to: bsAddMonths(loan.loanDateBs, k + 1),
+                    interest: mAmt,
+                    cumulative,
+                    partial: false,
+                    skipped: false
+                });
+            }
+            if (d.days > 0) {
+                const counted = d.extraMonthCounted;
+                if (counted) cumulative += mAmt;
+                rows.push({
+                    no: counted ? fullMonths + 1 : '–',
+                    label: counted
+                        ? `${toNepaliDigits(d.days)} दिन बढी (१६ दिन वा बढी भएकाले १ महिना गणना भयो)`
+                        : `${toNepaliDigits(d.days)} दिन (१६ दिन भन्दा कम भएकाले गणना गरिएन)`,
+                    from: bsAddMonths(loan.loanDateBs, fullMonths),
+                    to: refBs,
+                    interest: counted ? mAmt : 0,
+                    cumulative,
+                    partial: true,
+                    skipped: !counted
+                });
             }
             return rows;
         }
@@ -1473,23 +1513,43 @@
             const rows = getMonthlyBreakdown(loan, refBs);
             if (rows.length === 0) return '';
             const d = calc.duration;
+            const durText = `${toNepaliDigits(d.years * 12 + d.months)} महिना ${toNepaliDigits(d.days)} दिन`;
+            const billText = `${toNepaliDigits(d.billableMonths)} महिना`;
             const body = rows.map(r => `
-                <tr class="border-t border-slate-100">
-                    <td class="py-1 pr-2 font-bold text-slate-700">${toNepaliDigits(r.year)}</td>
-                    <td class="py-1 pr-2 text-right">${toNepaliDigits(r.dur.years * 12 + r.dur.months)} महिना ${toNepaliDigits(r.dur.days)} दिन</td>
-                    <td class="py-1 text-right font-bold text-emerald-800">${formatNepaliCurrency(r.interest)}</td>
+                <tr class="border-t border-slate-100${r.skipped ? ' bg-slate-50 text-slate-400' : (r.partial ? ' bg-amber-50' : '')}">
+                    <td class="py-1 pr-2 font-bold text-slate-700">${toNepaliDigits(r.no)}</td>
+                    <td class="py-1 pr-2 text-slate-600">${formatBsDate(r.from)} → ${formatBsDate(r.to)}<div class="text-[10px] text-slate-400">${r.label}</div></td>
+                    <td class="py-1 pr-2 text-right font-bold text-emerald-800">${formatNepaliCurrency(r.interest)}</td>
+                    <td class="py-1 text-right font-semibold text-slate-700">${formatNepaliCurrency(r.cumulative)}</td>
                 </tr>`).join('');
+            const deduction = (calc.paidYearsDeduction || 0) + (calc.extraInterestPaid || 0);
+            const deductionRows = deduction > 0 ? `
+                <tr class="border-t border-slate-200 text-rose-700">
+                    <td colspan="3" class="py-1 pr-2 text-right font-semibold">घटाउनुहोस्: तिरिसकेको ब्याज</td>
+                    <td class="py-1 text-right font-bold">- ${formatNepaliCurrency(deduction)}</td>
+                </tr>
+                <tr class="border-t border-slate-200">
+                    <td colspan="3" class="py-1 pr-2 text-right font-extrabold text-slate-800">बाँकी ब्याज</td>
+                    <td class="py-1 text-right font-extrabold text-amber-900">${formatNepaliCurrency(calc.interest)}</td>
+                </tr>` : '';
             return `
                 <details class="mb-3 bg-white border border-emerald-200 rounded-xl px-3 py-2 no-print">
                     <summary class="cursor-pointer text-[11px] font-bold text-emerald-900">📆 महिना अनुसार ब्याज गणना हेर्नुहोस्</summary>
                     <div class="mt-2 text-[11px] text-slate-600 space-y-0.5">
-                        <div>बितेको अवधि: <b>${toNepaliDigits(d.years * 12 + d.months)} महिना ${toNepaliDigits(d.days)} दिन</b></div>
-                        <div>मासिक ब्याज: <b>${formatNepaliCurrency(calc.monthlyInterestAmount)}</b> × ${toNepaliDigits(d.years * 12 + d.months)} महिना ${toNepaliDigits(d.days)} दिन = <b>${formatNepaliCurrency(calc.rawInterest)}</b></div>
+                        <div>बितेको अवधि: <b>${durText}</b></div>
+                        <div>गणना हुने अवधि: <b>${billText}</b> <span class="text-slate-400">(१६ दिन वा बढी बाँकी भए १ महिना थपिन्छ, कम भए छोडिन्छ)</span></div>
+                        <div>मासिक ब्याज: <b>${formatNepaliCurrency(calc.monthlyInterestAmount)}</b> × ${billText} = <b>${formatNepaliCurrency(calc.rawInterest)}</b></div>
                     </div>
-                    <div class="overflow-x-auto mt-1.5">
+                    <div class="overflow-x-auto mt-1.5" style="max-height: 20rem; overflow-y: auto;">
                         <table class="w-full text-[11px]">
-                            <thead><tr class="text-slate-500"><th class="text-left font-semibold">साल</th><th class="text-right font-semibold">महिना</th><th class="text-right font-semibold">ब्याज</th></tr></thead>
-                            <tbody>${body}</tbody>
+                            <thead><tr class="text-slate-500"><th class="text-left font-semibold">महिना</th><th class="text-left font-semibold">अवधि</th><th class="text-right font-semibold">ब्याज</th><th class="text-right font-semibold">जम्मा</th></tr></thead>
+                            <tbody>${body}
+                                <tr class="border-t-2 border-emerald-300">
+                                    <td colspan="3" class="py-1 pr-2 text-right font-extrabold text-emerald-900">जम्मा ब्याज (${billText})</td>
+                                    <td class="py-1 text-right font-extrabold text-emerald-900">${formatNepaliCurrency(calc.rawInterest)}</td>
+                                </tr>
+                                ${deductionRows}
+                            </tbody>
                         </table>
                     </div>
                 </details>`;
@@ -3040,7 +3100,7 @@ const LEDGER_BOOK_RECORDS = [
                 } catch (e) { toast('फिर्ता ल्याउन सकिएन: ' + ((e && e.message) || ''), true); }
             }
 
-            /* १० दिनसम्म क्लाउडमा सेभ नभए फोनमै ब्याकअप फाइल आफैं डाउनलोड */
+            /* १६ दिनसम्म क्लाउडमा सेभ नभए फोनमै ब्याकअप फाइल आफैं डाउनलोड */
             const _exp = window.exportDataJson;
             window.exportDataJson = function () { set(K.lb, Date.now()); return _exp.apply(this, arguments); };
             function checkTenDays() {
@@ -3048,7 +3108,7 @@ const LEDGER_BOOK_RECORDS = [
                     const ref = Math.max(+get(K.last) || 0, +get(K.lb) || 0, +get(K.seen) || 0);
                     if (Date.now() - ref > 10 * DAY && Array.isArray(loans) && loans.length) {
                         window.exportDataJson();
-                        toast('१० दिन भयो क्लाउडमा सेभ भएको छैन — ब्याकअप फाइल फोनमा आफैं डाउनलोड गरियो।');
+                        toast('१६ दिन भयो क्लाउडमा सेभ भएको छैन — ब्याकअप फाइल फोनमा आफैं डाउनलोड गरियो।');
                     }
                 } catch (e) {}
             }
@@ -3073,7 +3133,7 @@ const LEDGER_BOOK_RECORDS = [
                 modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto';
                 modal.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;font-size:13px;box-shadow:0 20px 50px rgba(0,0,0,.35)">'
                     + '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px;color:#0c4a6e">☁️ Google Drive सिङ्क</b><button type="button" id="gd-x" style="font-size:18px">✕</button></div>'
-                    + '<p style="margin:8px 0;color:#475569;line-height:1.5">इन्टरनेट हुँदा डेटा आफैं तपाईंको Google Drive मा सेभ हुन्छ। इन्टरनेट नहुँदा फोनमै सेभ रहन्छ, र जोडिएपछि आफैं पठाउँछ। १० दिनसम्म क्लाउडमा सेभ नभए ब्याकअप फाइल फोनमा आफैं डाउनलोड हुन्छ।</p>'
+                    + '<p style="margin:8px 0;color:#475569;line-height:1.5">इन्टरनेट हुँदा डेटा आफैं तपाईंको Google Drive मा सेभ हुन्छ। इन्टरनेट नहुँदा फोनमै सेभ रहन्छ, र जोडिएपछि आफैं पठाउँछ। १६ दिनसम्म क्लाउडमा सेभ नभए ब्याकअप फाइल फोनमा आफैं डाउनलोड हुन्छ।</p>'
                     + '<div id="gd-status" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px;line-height:1.6"></div>'
                     + '<div style="margin-top:10px;padding:8px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px"><b>तरिका १ (सजिलो, Cloud Console नचाहिने): Apps Script</b>'
                     + '<label style="display:block;margin-top:6px;font-weight:700">Web App URL</label>'
@@ -4047,7 +4107,7 @@ const LEDGER_BOOK_RECORDS = [
             const mos = parseInt(document.getElementById('qc-months').value, 10) || 0;
             const days = parseInt(document.getElementById('qc-days').value, 10) || 0;
 
-            const totalMonths = (yrs * 12) + mos + (days / 30);
+            const totalMonths = (yrs * 12) + mos + (days >= MIN_DAYS_FOR_EXTRA_MONTH ? 1 : 0);
             const monthlyFrac = type === 'monthly_sayakada' ? (rate / 100) : ((rate / 100) / 12);
             const monthlyInt = p * monthlyFrac;
             const totalInt = Math.round(monthlyInt * totalMonths);
@@ -4056,7 +4116,7 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('qc-result').innerHTML = `
                 <div class="flex justify-between text-xs text-slate-600">
                     <span>जम्मा अवधि (महिनामा):</span>
-                    <span class="font-bold text-slate-900">${toNepaliDigits((yrs * 12) + mos)} महिना ${toNepaliDigits(days)} दिन</span>
+                    <span class="font-bold text-slate-900">${toNepaliDigits((yrs * 12) + mos)} महिना ${toNepaliDigits(days)} दिन → गणना: ${toNepaliDigits(totalMonths)} महिना</span>
                 </div>
                 <div class="flex justify-between text-xs text-slate-600">
                     <span>मासिक ब्याज:</span>
@@ -4457,7 +4517,7 @@ const LEDGER_BOOK_RECORDS = [
                                 </td>
                             </tr>
                             <tr>
-                                <td style="border:1px solid #cbd5e1; padding:7px 10px;">जम्मा पाकेको ब्याज (सुरुदेखि गणना मितिसम्म)<br><span style="font-size:10px; color:#475569;">${toNepaliDigits(calc.duration.years * 12 + calc.duration.months)} महिना ${toNepaliDigits(calc.duration.days)} दिन × मासिक ${formatNepaliCurrency(calc.monthlyInterestAmount)}</span></td>
+                                <td style="border:1px solid #cbd5e1; padding:7px 10px;">जम्मा पाकेको ब्याज (सुरुदेखि गणना मितिसम्म)<br><span style="font-size:10px; color:#475569;">${toNepaliDigits(calc.duration.billableMonths)} महिना (१६ दिन नियम अनुसार) × मासिक ${formatNepaliCurrency(calc.monthlyInterestAmount)}</span></td>
                                 <td style="border:1px solid #cbd5e1; padding:7px 10px; text-align:right;">${formatNepaliCurrency(calc.rawInterest)}</td>
                             </tr>
                             <tr>
