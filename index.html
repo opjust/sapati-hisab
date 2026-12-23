@@ -1906,6 +1906,62 @@ const LEDGER_BOOK_RECORDS = [
             return chosen;
         }
 
+        /* कैफियतमा लेखिएको बुबा/पतिको नाम पहिचान */
+        function fatherFromNotes(notes) {
+            const t = String(notes || '');
+            const clean = v => v.replace(/\s+/g, ' ').trim();
+            let m = t.match(/(बुबा|बुवा|बाबु|पिता|पति)(?:को)?(?:\s*नाम(?:\s*[:ः=\-–])?|\s*[:ः=\-–])\s*([^,।;|•\n():]+)/);
+            if (m) return { name: clean(m[2]), relation: m[1] === 'पति' ? 'श्रीमती' : 'छोरा' };
+            m = t.match(/(?:^|[,।;|•\n(])\s*([\u0900-\u0963\u0971-\u097F]+(?: [\u0900-\u0963\u0971-\u097F]+){0,2}?)\s*(?:को|का)\s+(छोरा|छोरी|श्रीमती|पत्नी)(?![\u0900-\u097F])/);
+            if (m && !/^(मेरो|आफ्न|उन|यिन|निज|ऋणी)/.test(m[1])) return { name: clean(m[1]), relation: m[2] === 'पत्नी' ? 'श्रीमती' : m[2] };
+            return null;
+        }
+        /* "ठेगाना: …" वा "गाउँ/टोल: …" पछि लेखिएको ठाउँ */
+        function addressFromNotes(notes) {
+            const m = String(notes || '').match(/(?:ठेगाना|गाउँ\s*\/\s*टोल|गाउँ|टोल)\s*[:ः=\-–]\s*([^,।;|•\n]+)/);
+            const v = m ? cleanVillageName(m[1]) : '';
+            return /पालिका/.test(v) ? '' : v;
+        }
+        // वडा थाहा भएको डिलासैनीको खातामा मात्र; सूचीमा नभए नयाँ गाउँ/टोल थप्ने
+        function locationFromAddress(loan) {
+            const village = addressFromNotes(loan.notes);
+            const all = getAllLocations();
+            const cur = all.find(l => l.id === loan.locationId);
+            const base = cur || DEFAULT_DILASAINI_LOCATIONS.find(l => String(loan.locationId || '') === 'dil-' + ndig(l.ward));
+            if (!village || !base) return null;
+            const found = all.find(l => l.municipality === base.municipality && ndig(l.ward) === ndig(base.ward) && matchText(l.village) === matchText(village));
+            if (found) return found;
+            const nl = { id: 'loc-' + Date.now() + '-' + customLocations.length, municipality: base.municipality, ward: ndig(base.ward), village, isDefault: false };
+            customLocations.push(nl);
+            return nl;
+        }
+        // फारममा कैफियत लेख्दा गाउँ/टोल आफैं भरिने (आफूले लेखेको नबदल्ने)
+        let autoGau = '';
+        function fillGauFromForm() {
+            const gau = document.getElementById('loc-gau');
+            const v = addressFromNotes(document.getElementById('loan-notes').value);
+            if (!v || (gau.value.trim() && gau.value !== autoGau)) return;
+            gau.value = autoGau = v;
+            onLocLevelChange('g');
+        }
+        document.addEventListener('input', e => { if (e.target.id === 'loan-notes') fillGauFromForm(); });
+        document.addEventListener('change', e => { if (e.target.id === 'loc-ward') fillGauFromForm(); });
+
+        // खाली बुबाको नाम र नछानिएको गाउँ/टोल मात्र भर्ने; पहिले भरिएको कुरा नबदल्ने
+        function fillFromNotes() {
+            loans.forEach(loan => {
+                if (!String(loan.notes || '').trim()) return;
+                if (!String(loan.fatherName || '').trim()) {
+                    const f = fatherFromNotes(loan.notes);
+                    if (f && f.name) { loan.fatherName = f.name; loan.fatherRelation = f.relation; }
+                }
+                if (!loan.locationId || String(loan.locationId).startsWith('dil-')) {
+                    const g = guessLocationFromNotes(loan) || locationFromAddress(loan);
+                    if (g) { loan.locationId = g.id; loan.locationLabel = formatLocationText(g); }
+                }
+            });
+        }
+
         function matchLocationsFromNotes() {
             const changes = [];
             let skipped = 0;
@@ -2166,6 +2222,7 @@ const LEDGER_BOOK_RECORDS = [
         }
 
         async function saveAppStateAsync() {
+            fillFromNotes();
             await idbSet(STORAGE_LOCATIONS_KEY, customLocations);
             await idbSet(STORAGE_LOANS_KEY, loans);
             try {
@@ -3568,7 +3625,7 @@ const LEDGER_BOOK_RECORDS = [
 
             emptyState.classList.add('hidden');
             const sliceToRender = filtered.slice(0, visibleCardsLimit);
-            bookmarkCache = new Set(loans.filter(l => l.bookmarked).map(l => normPersonName(l.borrowerName)));
+            bookmarkCache = new Set(loans.filter(l => l.bookmarked).map(personKey));
             container.innerHTML = sliceToRender.map(({ loan, calc }) => renderLoanCard(loan, calc)).join('');
             bookmarkCache = null;
 
@@ -3635,7 +3692,7 @@ const LEDGER_BOOK_RECORDS = [
                         <div class="flex items-start justify-between gap-3 mb-3">
                             <div>
                                 <div class="text-xs text-slate-600 mt-1 flex items-center gap-1.5">
-                                    <span>📍 ${escapeHtml(loan.locationLabel)}</span>
+                                    <span>${loan.fatherName ? `<b style="display:block">👤 ${escapeHtml(loan.fatherName)}को ${escapeHtml(loan.fatherRelation || 'छोरा')}</b>` : ''}📍 ${escapeHtml(loan.locationLabel)}</span>
                                 </div>
                                 ${loan.phone ? `
                                     <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
@@ -3685,7 +3742,10 @@ const LEDGER_BOOK_RECORDS = [
                                     ${isSettled ? 'रु. ०' : formatNepaliCurrency(calc.interest)}
                                 </div>
                                 <div class="text-[10px] text-emerald-900 font-bold mt-0.5">(${isSettled ? 'शून्य रुपैयाँ मात्र' : formatAmountInWords(calc.interest)})</div>
-                                <div class="text-[10px] text-slate-500 mt-0.5">मासिक: ${formatNepaliCurrency(calc.monthlyInterestAmount)}</div>
+                                ${isSettled ? '' : `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #6ee7b7;font-size:12px;font-weight:700;color:#065f46">
+                                    <div>मासिक ब्याज: ${formatNepaliCurrency(calc.monthlyInterestAmount)}</div>
+                                    <div>वार्षिक ब्याज: ${formatNepaliCurrency(calc.annualInterestAmount)}</div>
+                                </div>`}
                                 ${!isSettled && calc.extraInterestPaid > 0 ? `
                                     <div class="text-[10px] text-amber-700 font-semibold mt-0.5">
                                         (तिरेको ब्याज ${formatNepaliCurrency(calc.extraInterestPaid)} घटाइएको)
@@ -3731,7 +3791,7 @@ const LEDGER_BOOK_RECORDS = [
                     </div>
 
                     <button onclick="openPersonDetail('${loan.id}')" style="background:linear-gradient(90deg,#065f46,#0f766e);" class="w-full mb-3 flex items-center justify-between gap-3 text-white font-bold text-sm px-3.5 py-2.5 rounded-2xl shadow-md hover:opacity-90 transition no-print">
-                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-base shrink-0">👁️</span><span class="text-left">यो मान्छेको सबै विवरण एकैचोटि हेर्नुहोस्${(() => { const n = loans.filter(x => normPersonName(x.borrowerName) === normPersonName(loan.borrowerName)).length; return n > 1 ? ' (' + toNepaliDigits(n) + ' खाता)' : ''; })()}</span></span><span class="text-2xl leading-none">›</span>
+                        <span class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-base shrink-0">👁️</span><span class="text-left">यो मान्छेको सबै विवरण एकैचोटि हेर्नुहोस्${(() => { const n = loans.filter(x => personKey(x) === personKey(loan)).length; return n > 1 ? ' (' + toNepaliDigits(n) + ' खाता)' : ''; })()}</span></span><span class="text-2xl leading-none">›</span>
                     </button>
 
                     <!-- Card Footer Action -->
@@ -3801,6 +3861,18 @@ const LEDGER_BOOK_RECORDS = [
             }
             updateLiveAmountInWords();
             modal.classList.remove('hidden');
+        }
+
+        // उही मान्छेको नयाँ सापटी: नाम, बुबा/पति र ठाउँ मात्र भरिन्छ
+        function duplicateLoan(loanId) {
+            const l = loans.find(x => x.id === loanId);
+            if (!l) return;
+            openLoanModal();
+            const set = (id, v) => { document.getElementById(id).value = v; };
+            set('borrower-name', l.borrowerName || '');
+            set('father-name', l.fatherName || '');
+            set('father-relation', l.fatherRelation || 'छोरा');
+            set('loan-location', l.locationId); syncLocTriplet();
         }
 
         function closeLoanModal() {
@@ -4796,10 +4868,19 @@ const LEDGER_BOOK_RECORDS = [
 
 
         function normPersonName(n) { return String(n || '').replace(/\s+/g, ' ').trim(); }
+        // एउटै मान्छे: नाम र बुबा/पतिको नाम दुवै मिल्नुपर्छ। बुबाको नाम खाली भए ठेगाना पनि मिल्नुपर्छ।
+        // ह्रस्व/दीर्घ फरक (हरी = हरि) लाई मिलान गर्दा मात्र एउटै मान्ने; सेभ भएको नाम बदलिँदैन
+        function matchText(n) {
+            return normPersonName(n).normalize('NFC').replace(/ी/g, 'ि').replace(/ू/g, 'ु').replace(/ई/g, 'इ').replace(/ऊ/g, 'उ');
+        }
+        function personKey(l) {
+            const father = matchText(l.fatherName);
+            return JSON.stringify([matchText(l.borrowerName), father, father ? '' : matchText(l.locationLabel)]);
+        }
 
         function buildPersonDetailHtml(baseLoan) {
             const key = normPersonName(baseLoan.borrowerName);
-            const recs = loans.filter(l => normPersonName(l.borrowerName) === key);
+            const recs = loans.filter(l => personKey(l) === personKey(baseLoan));
             const calcs = recs.map(l => calculateLoanInterest(l, calcRefBs));
             const uniq = a => [...new Set(a.filter(Boolean))];
             const phones = uniq(recs.map(l => l.phone));
@@ -4838,11 +4919,14 @@ const LEDGER_BOOK_RECORDS = [
                     '<div style="font-weight:800;font-size:14px;">खाता ' + toNepaliDigits(i + 1) + ' / ' + toNepaliDigits(recs.length) + '</div>' +
                     '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:' + (isS ? '#e2e8f0' : '#fef3c7') + ';">' + (isS ? '✓ चुक्ता' : 'सक्रिय') + '</span></div>' +
                     '<table style="width:100%;border-collapse:collapse;">' +
+                    (l.fatherName ? row('बुबा / पति', escapeHtml(l.fatherName) + 'को ' + escapeHtml(l.fatherRelation || 'छोरा')) : '') +
                     row('ठेगाना', '📍 ' + escapeHtml(l.locationLabel || '')) +
                     row('दिएको मिति', formatBsDate(l.loanDateBs) + ' वि.सं.') +
                     row('बितेको अवधि', '<strong>' + dur + '</strong>') +
                     row('साँवा रकम', '<strong>' + formatNepaliCurrency(l.principal) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(l.principal) + ')</span>') +
                     row('ब्याज दर', rateText) +
+                    (isS ? '' : row('मासिक ब्याज', '<strong>' + formatNepaliCurrency(c.monthlyInterestAmount) + '</strong>') +
+                    row('वार्षिक ब्याज', '<strong>' + formatNepaliCurrency(c.annualInterestAmount) + '</strong>')) +
                     row('पाकेको ब्याज', isS ? 'रु. ०' : formatNepaliCurrency(c.interest) + '<br><span style="font-size:11px;">(' + formatAmountInWords(c.interest) + ')</span>') +
                     row('जम्मा रकम', isS ? 'चुक्ता' : '<strong>' + formatNepaliCurrency(c.totalPayable) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(c.totalPayable) + ')</span>') +
                     row('ब्याज बुझाएका वर्ष', yrs(paid)) +
@@ -4860,6 +4944,7 @@ const LEDGER_BOOK_RECORDS = [
                 const b = 'padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;border:1px solid #cbd5e1;background:#f1f5f9;';
                 html += '<div class="no-print" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">' +
                     '<button style="' + b + '" onclick="closePersonDetail();openLoanModal(\'' + l.id + '\')">✏️ सम्पादन</button>' +
+                    '<button style="' + b + '" onclick="closePersonDetail();duplicateLoan(\'' + l.id + '\')">➕ थप सापटी</button>' +
                     (isS ? '' : '<button style="' + b + '" onclick="closePersonDetail();openSettleModal(\'' + l.id + '\')">💸 चुक्ता</button>') +
                     '<button style="' + b + '" onclick="closePersonDetail();openIndividualStatement(\'' + l.id + '\')">🧾 स्टेटमेन्ट</button>' +
                     '<button style="' + b + 'background:#fef3c7;color:#000;" onclick="downloadMemoPdf(loans.find(x => x.id === \'' + l.id + '\'))">📄 तमसुक PDF</button></div>';
@@ -4872,13 +4957,12 @@ const LEDGER_BOOK_RECORDS = [
 
         /* ---- बुकमार्क: खाताभित्रै bookmarked सेभ हुन्छ, त्यसैले ब्याकअप/Drive/HTML सबैमा जान्छ ---- */
         function samePersonLoans(loan) {
-            const key = normPersonName(loan.borrowerName);
-            return loans.filter(l => normPersonName(l.borrowerName) === key);
+            return loans.filter(l => personKey(l) === personKey(loan));
         }
         let bookmarkCache = null;
         function isBookmarked(loan) {
-            const names = bookmarkCache || new Set(loans.filter(l => l.bookmarked).map(l => normPersonName(l.borrowerName)));
-            return names.has(normPersonName(loan.borrowerName));
+            const names = bookmarkCache || new Set(loans.filter(l => l.bookmarked).map(personKey));
+            return names.has(personKey(loan));
         }
         function updatePersonBookmarkBtn(loan) {
             document.getElementById('person-bookmark-btn').textContent = isBookmarked(loan) ? '🔖 बुकमार्क हटाउनुहोस्' : '🔖 बुकमार्क गर्नुहोस्';
@@ -4907,13 +4991,14 @@ const LEDGER_BOOK_RECORDS = [
                 const term = q.value.trim().toLowerCase();
                 const seen = new Set();
                 const list = loans.filter(l => {
-                    const key = normPersonName(l.borrowerName);
+                    const key = personKey(l);
                     if (seen.has(key) || !isBookmarked(l)) return false;
                     seen.add(key);
                     return !term || samePersonLoans(l).map(x => [x.borrowerName, x.fatherName, x.phone, x.locationLabel].join(' ')).join(' ').toLowerCase().includes(term);
                 });
                 out.innerHTML = list.map(l => '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px">'
                     + '<b>' + escapeHtml(l.borrowerName) + '</b>'
+                    + (l.fatherName ? '<div style="font-size:12px;color:#475569">' + escapeHtml(l.fatherName) + 'को ' + escapeHtml(l.fatherRelation || 'छोरा') + '</div>' : '')
                     + '<div style="font-size:12px;color:#475569">📍 ' + escapeHtml(l.locationLabel || '') + '</div>'
                     + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
                     + '<button type="button" data-view="' + escapeHtml(l.id) + '" style="padding:7px 12px;border-radius:10px;background:#065f46;color:#fff;font-weight:700;font-size:12px">👁️ पूरा विवरण</button>'
@@ -4956,7 +5041,7 @@ const LEDGER_BOOK_RECORDS = [
             const pb = loans.find(l => l.id === currentPersonLoanId);
             let pTitle = document.title;
             if (pb) {
-                const same = loans.filter(l => normPersonName(l.borrowerName) === normPersonName(pb.borrowerName));
+                const same = loans.filter(l => personKey(l) === personKey(pb));
                 pTitle = pdfFileBase(normPersonName(pb.borrowerName), same.every(l => l.status === 'settled') ? 'बुझिलिएको' : 'ऋण निकालेको');
             }
             setTimeout(() => printWithTitle(pTitle), 250);
@@ -5156,6 +5241,7 @@ const LEDGER_BOOK_RECORDS = [
             initBsDropdowns('calc-year', 'calc-month', 'calc-day', calcRefBs);
             initPeriodFilterDropdowns();
             await loadAppStateAsync();
+            fillFromNotes();
             populateLocationDropdowns();
             renderDashboard();
         });
