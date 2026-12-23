@@ -3639,6 +3639,32 @@ const LEDGER_BOOK_RECORDS = [
             }
         }
 
+        // एउटै मान्छेका सबै सक्रिय सापटी बाहिरको कार्डमै देखाउने
+        function renderPersonLoansBox(loan) {
+            const recs = samePersonLoans(loan).filter(l => l.status !== 'settled')
+                .sort((a, b) => bsKey(a.loanDateBs || { year: 0, month: 0, day: 0 }) - bsKey(b.loanDateBs || { year: 0, month: 0, day: 0 }));
+            if (recs.length < 2) return '';
+            let sumP = 0, sumI = 0, sumT = 0;
+            const rows = recs.map((l, i) => {
+                const c = calculateLoanInterest(l, calcRefBs);
+                sumP += Number(l.principal) || 0; sumI += c.interest; sumT += c.totalPayable;
+                const rate = l.interestType === 'monthly_sayakada' ? 'मासिक ' + toNepaliDigits(l.interestRate) + '%' : 'वार्षिक ' + toNepaliDigits(l.interestRate) + '%';
+                return `<div class="flex justify-between gap-2 py-1.5 border-t border-indigo-200">
+                    <div><b>${toNepaliDigits(i + 1)}. ${formatBsDate(l.loanDateBs)}</b>${l.id === loan.id ? ' (यो कार्ड)' : ''}<div class="text-[10px] text-slate-600">${rate} • ब्याज ${formatNepaliCurrency(c.interest)}</div></div>
+                    <div class="text-right shrink-0"><b>${formatNepaliCurrency(l.principal)}</b><div class="text-[10px] text-slate-600">जम्मा ${formatNepaliCurrency(c.totalPayable)}</div></div>
+                </div>`;
+            }).join('');
+            return `<div class="mb-3 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-xs text-slate-900">
+                <div class="font-extrabold text-indigo-900 mb-1">यो मान्छेका सबै सक्रिय सापटी (${toNepaliDigits(recs.length)} वटा)</div>
+                ${rows}
+                <div class="pt-2 border-t-2 border-indigo-300 font-extrabold">
+                    <div class="flex justify-between"><span>कुल साँवा</span><span>${formatNepaliCurrency(sumP)}</span></div>
+                    <div class="flex justify-between"><span>कुल ब्याज</span><span>${formatNepaliCurrency(sumI)}</span></div>
+                    <div class="flex justify-between text-amber-800 text-sm"><span>कुल बुझाउनुपर्ने</span><span>${formatNepaliCurrency(sumT)}</span></div>
+                </div>
+            </div>`;
+        }
+
         function renderLoanCard(loan, calc) {
             const isSettled = loan.status === 'settled';
             const isOneYear = !isSettled && calc.duration.isOneYearCompleted;
@@ -3769,6 +3795,8 @@ const LEDGER_BOOK_RECORDS = [
                                 <div class="text-[10px] text-slate-500 mt-0.5">साँवा + ब्याज</div>
                             </div>
                         </div>
+
+                        ${renderPersonLoansBox(loan)}
 
                         ${loan.notes ? `
                             <p class="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 mb-3 border border-slate-100">
