@@ -379,7 +379,7 @@
             0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25); }
             50% { border-color: #f87171; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
         }
-        .one-year-alert-card { animation: pulse-border 2.5s infinite; }
+        .one-year-alert-card { animation: pulse-border 2.5s 3; }
 
         @media print {
             .no-print { display: none !important; }
@@ -454,7 +454,15 @@
         .loan-sticky{position:sticky;top:var(--hdr-h,0px);z-index:5;margin:-20px -20px 12px;padding:9px 20px;background:#fff;border-radius:16px 16px 0 0;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
         .loan-sticky.is-settled{background:#f8fafc}
         .speak-btn{width:30px;height:30px;border-radius:50%;border:1px solid #a7f3d0;background:#ecfdf5;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-        .speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
+        main.flex-1{padding-top:10px}
+#dashboard-summary-section{margin-top:0}
+#search-only-banner:not(.hidden)+#dashboard-summary-section{margin-top:12px}
+#filtered-summary-strip+#loans-container{margin-top:8px}
+#loans-container:empty{display:none}
+#empty-state{margin-top:8px;padding-top:20px;padding-bottom:20px}
+.speak-btn.bm-on{background:#f59e0b;border-color:#b45309}
+#person-bookmark-btn.bm-on{background:#f59e0b;border-color:#b45309;color:#000}
+.speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -514,6 +522,9 @@
                 </span>
                 <button type="button" data-close onclick="openSettledList()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>✅ चुक्ता भएकाको विवरण (पैसा तिरिसकेका)</span>
+                </button>
+                <button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                    <span>🔖 बुकमार्क गरिएका व्यक्तिहरू</span>
                 </button>
                 <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>☁️ Google Drive सिङ्क (आफैं सेभ)</span>
@@ -614,9 +625,9 @@
             <div class="fc-row">
                 <div class="fc-search">
                     <span class="fc-ico">🔍</span>
-                    <input type="text" id="search-input-lower" oninput="syncSearchInputs('lower'); debouncedRender();" onkeydown="if(event.key==='Enter'){visibleCardsLimit=60;renderDashboard();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्..." class="fc-in">
+                    <input type="text" id="search-input-lower" oninput="syncSearchInputs('lower'); debouncedRender();" onkeydown="if(event.key==='Enter'){visibleCardsLimit = 30;renderDashboard();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्..." class="fc-in">
                 </div>
-                <button type="button" onclick="visibleCardsLimit=60;renderDashboard();" class="fc-btn" style="background:#047857;color:#fff;">🔍 खोज्नुहोस्</button>
+                <button type="button" onclick="visibleCardsLimit = 30;renderDashboard();" class="fc-btn" style="background:#047857;color:#fff;">🔍 खोज्नुहोस्</button>
                 <button type="button" onclick="clearAllSearches()" class="fc-btn" style="background:#e2e8f0;color:#334155;">✕</button>
             </div>
 
@@ -625,7 +636,7 @@
                 <select id="flt-district" onchange="onFilterLocChange('d')" class="fc-sel"></select>
                 <select id="flt-palika" onchange="onFilterLocChange('p')" class="fc-sel"></select>
                 <select id="flt-ward" onchange="onFilterLocChange('w')" class="fc-sel"></select>
-                <input id="flt-gau" list="flt-gau-list" autocomplete="off" placeholder="गाउँ/टोल" oninput="renderDashboard()" class="fc-sel" style="font-weight:600;">
+                <input id="flt-gau" list="flt-gau-list" autocomplete="off" placeholder="गाउँ/टोल" oninput="debouncedRender()" class="fc-sel" style="font-weight:600;">
                 <datalist id="flt-gau-list"></datalist>
             </div>
 
@@ -657,7 +668,7 @@
                 <button onclick="resetAllFilters()" class="fc-pill" style="background:#f1f5f9;color:#334155;">🔄 सबै फिल्टर हटाउनुहोस्</button>
             </div>
 
-            <div class="fc-calc">
+            <div class="fc-calc" style="display:none">
                 <span style="font-size:11.5px;font-weight:700;color:#064e3b;white-space:nowrap;">🧮 ब्याज गणना मिति:</span>
                 <select id="calc-year" onchange="onCalcDateChange()"></select>
                 <select id="calc-month" onchange="onCalcDateChange()"></select>
@@ -1037,6 +1048,7 @@
             <div id="person-detail-body" class="p-4 sm:p-5 overflow-y-auto bg-slate-50 space-y-4" style="flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;"></div>
             <div class="bg-white px-5 py-3 border-t border-slate-200 flex flex-wrap justify-end gap-2" style="flex-shrink:0;">
                 <button onclick="closePersonDetail()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm">बन्द गर्नुहोस्</button>
+                <button id="person-bookmark-btn" type="button" onclick="toggleBookmark(currentPersonLoanId)" class="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-xs sm:text-sm"></button>
                 <button onclick="printPersonDetail()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm">🖨️ प्रिन्ट / PDF</button>
             </div>
         </div>
@@ -1697,7 +1709,7 @@ const STORAGE_LOANS_KEY = 'dilasaini_nepali_loans_v9';
         let loans = [];
         let customLocations = [];
         let currentFormPhotos = [];
-        let visibleCardsLimit = 60;
+        let visibleCardsLimit = 30;
         let isSearchResultsOnlyMode = false;
         const TODAY_BS = adToBs(new Date());
         let calcRefBs = { ...TODAY_BS };
@@ -2706,7 +2718,7 @@ const LEDGER_BOOK_RECORDS = [
         function triggerUpperSearchResultsOnly() {
             syncSearchInputs('top');
             isSearchResultsOnlyMode = true;
-            visibleCardsLimit = 60;
+            visibleCardsLimit = 30;
             renderDashboard();
         }
 
@@ -2753,20 +2765,20 @@ const LEDGER_BOOK_RECORDS = [
             if (topEl) topEl.value = '';
             if (lowerEl) lowerEl.value = '';
             isSearchResultsOnlyMode = false;
-            visibleCardsLimit = 60;
+            visibleCardsLimit = 30;
             renderDashboard();
         }
 
         function debouncedRender() {
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(() => {
-                visibleCardsLimit = 60;
+                visibleCardsLimit = 30;
                 renderDashboard();
             }, 150);
         }
 
         /* Remember where the person was scrolled before a search, and go back there afterwards */
-        let __searchActive = false, __preSearchY = 0, __preSearchLimit = 60, __lastSearchKey = '|0';
+        let __searchActive = false, __preSearchY = 0, __preSearchLimit = 30, __lastSearchKey = '|0';
         function __currentQuery() {
             const a = document.getElementById('search-input'), b = document.getElementById('search-input-lower');
             return ((a && a.value) || (b && b.value) || '').trim();
@@ -3334,7 +3346,7 @@ const LEDGER_BOOK_RECORDS = [
                 document.getElementById('filter-status').value = 'all';
                 showToast(`वि.सं. ${toNepaliDigits(calcRefBs.year)} ${BS_MONTHS[calcRefBs.month - 1]} महिनामा पैसा लिने व्यक्तिहरू देखाइएको छ।`);
             }
-            visibleCardsLimit = 60;
+            visibleCardsLimit = 30;
             renderDashboard();
         }
 
@@ -3348,12 +3360,35 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('filter-taken-year').value = 'all';
             document.getElementById('filter-taken-month').value = 'all';
             document.getElementById('filter-status').value = 'active';
-            visibleCardsLimit = 60;
+            visibleCardsLimit = 30;
             renderDashboard();
             showToast('सबै फिल्टरहरू हटाइयो।');
         }
 
         let lastFilteredLoans = [];
+
+        /* App फेरि खोल्दा: फिल्टर र खोज खाली, गणना मिति आजकै */
+        function clearFiltersSilently() {
+            ['search-input', 'search-input-lower'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            isSearchResultsOnlyMode = false;
+            resetLocFilter();
+            document.getElementById('filter-taken-year').value = 'all';
+            document.getElementById('filter-taken-month').value = 'all';
+            document.getElementById('filter-status').value = 'active';
+            visibleCardsLimit = 30;
+            renderDashboard();
+        }
+        let hiddenAt = 0;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { hiddenAt = Date.now(); return; }
+            // फोटो खिच्न वा कल उठाउन छोटो समय बाहिर जाँदा reset नहोस्
+            if (!hiddenAt || Date.now() - hiddenAt < 30000) return;
+            if (document.querySelector('[id$="-modal"]:not(.hidden)')) return;
+            // दिन फेरिएको भए आजको मिति लिन app फेरि लोड
+            if (bsKey(adToBs(new Date())) !== bsKey(TODAY_BS)) { location.reload(); return; }
+            clearFiltersSilently();
+        });
+        window.addEventListener('pageshow', () => setTimeout(() => { if (loans.length) clearFiltersSilently(); }, 300));
 
         function renderDashboard() {
             document.getElementById('header-nepali-date').textContent = formatBsDate(TODAY_BS) + ' वि.सं.';
@@ -3533,7 +3568,9 @@ const LEDGER_BOOK_RECORDS = [
 
             emptyState.classList.add('hidden');
             const sliceToRender = filtered.slice(0, visibleCardsLimit);
+            bookmarkCache = new Set(loans.filter(l => l.bookmarked).map(l => normPersonName(l.borrowerName)));
             container.innerHTML = sliceToRender.map(({ loan, calc }) => renderLoanCard(loan, calc)).join('');
+            bookmarkCache = null;
 
             if (filtered.length > visibleCardsLimit) {
                 paginationBar.classList.remove('hidden');
@@ -3563,9 +3600,9 @@ const LEDGER_BOOK_RECORDS = [
                 <div class="mb-3 bg-teal-50/70 border border-teal-200 rounded-xl p-2.5 no-print">
                     <div class="text-[11px] font-bold text-teal-950 mb-1.5">📷 संलग्न फोटोहरू (${toNepaliDigits(photos.length)}):</div>
                     <div class="flex flex-wrap gap-2">
-                        ${photos.map(p => `
+                        ${photos.map((p, pi) => `
                             <div class="text-center">
-                                <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="photo-thumb" onclick="openPhotoViewer('${p.dataUrl}', '${escapeHtml(loan.borrowerName)} - ${escapeHtml(p.label)} (${escapeHtml(p.dateBs || '')})')">
+                                <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="photo-thumb" loading="lazy" decoding="async" onclick="openPersonPhoto('${loan.id}',${pi})">
                                 <div class="text-[10px] font-bold text-slate-700 truncate" style="max-width:60px;">${escapeHtml(p.label)}</div>
                             </div>
                         `).join('')}
@@ -3578,6 +3615,7 @@ const LEDGER_BOOK_RECORDS = [
                     <div class="loan-sticky ${isSettled ? 'is-settled' : ''}">
                                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3>
                                     <button type="button" class="speak-btn no-print" data-speak="${loan.id}" onclick="speakLoan('${loan.id}')" title="यो व्यक्तिको विवरण नेपालीमा सुन्नुहोस्" aria-label="विवरण सुन्नुहोस्">🔊</button>
+                                    <button type="button" class="speak-btn no-print ${isBookmarked(loan) ? 'bm-on' : ''}" onclick="toggleBookmark('${loan.id}')" title="${isBookmarked(loan) ? 'बुकमार्क हटाउनुहोस्' : 'बुकमार्क गर्नुहोस्'}" aria-label="बुकमार्क" aria-pressed="${isBookmarked(loan)}">🔖</button>
                                     ${isSettled ? `
                                         <span class="bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                                             ✓ चुक्ता भइसकेको
@@ -4831,12 +4869,74 @@ const LEDGER_BOOK_RECORDS = [
         }
 
         let currentPersonLoanId = null;
+
+        /* ---- बुकमार्क: खाताभित्रै bookmarked सेभ हुन्छ, त्यसैले ब्याकअप/Drive/HTML सबैमा जान्छ ---- */
+        function samePersonLoans(loan) {
+            const key = normPersonName(loan.borrowerName);
+            return loans.filter(l => normPersonName(l.borrowerName) === key);
+        }
+        let bookmarkCache = null;
+        function isBookmarked(loan) {
+            const names = bookmarkCache || new Set(loans.filter(l => l.bookmarked).map(l => normPersonName(l.borrowerName)));
+            return names.has(normPersonName(loan.borrowerName));
+        }
+        function updatePersonBookmarkBtn(loan) {
+            document.getElementById('person-bookmark-btn').textContent = isBookmarked(loan) ? '🔖 बुकमार्क हटाउनुहोस्' : '🔖 बुकमार्क गर्नुहोस्';
+            document.getElementById('person-bookmark-btn').classList.toggle('bm-on', isBookmarked(loan));
+        }
+        async function toggleBookmark(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            const on = !isBookmarked(loan);
+            samePersonLoans(loan).forEach(l => { if (on) l.bookmarked = true; else delete l.bookmarked; });
+            renderDashboard();
+            if (currentPersonLoanId) updatePersonBookmarkBtn(loans.find(l => l.id === currentPersonLoanId) || loan);
+            showToast(on ? '🔖 ' + loan.borrowerName + ' लाई बुकमार्क गरियो।' : 'बुकमार्क हटाइयो।');
+            await saveAppStateAsync();
+        }
+        function openBookmarkList() {
+            const box = document.createElement('div');
+            box.className = 'no-print';
+            box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45;display:flex;align-items:center;justify-content:center;padding:12px';
+            box.innerHTML = '<div style="background:#f8fafc;color:#0f172a;border-radius:16px;max-width:560px;width:100%;display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden">'
+                + '<div style="background:#064e3b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><b>🔖 बुकमार्क गरिएका व्यक्तिहरू</b><button type="button" class="bm-x" aria-label="बन्द गर्नुहोस्">✕</button></div>'
+                + '<div style="padding:10px 12px"><input class="bm-q" type="search" placeholder="नाम, फोन वा गाउँ खोज्नुहोस्..." style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px"></div>'
+                + '<div class="bm-list" style="padding:0 12px 12px;overflow-y:auto;min-height:0"></div></div>';
+            const q = box.querySelector('.bm-q'), out = box.querySelector('.bm-list');
+            function render() {
+                const term = q.value.trim().toLowerCase();
+                const seen = new Set();
+                const list = loans.filter(l => {
+                    const key = normPersonName(l.borrowerName);
+                    if (seen.has(key) || !isBookmarked(l)) return false;
+                    seen.add(key);
+                    return !term || samePersonLoans(l).map(x => [x.borrowerName, x.fatherName, x.phone, x.locationLabel].join(' ')).join(' ').toLowerCase().includes(term);
+                });
+                out.innerHTML = list.map(l => '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px">'
+                    + '<b>' + escapeHtml(l.borrowerName) + '</b>'
+                    + '<div style="font-size:12px;color:#475569">📍 ' + escapeHtml(l.locationLabel || '') + '</div>'
+                    + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+                    + '<button type="button" data-view="' + escapeHtml(l.id) + '" style="padding:7px 12px;border-radius:10px;background:#065f46;color:#fff;font-weight:700;font-size:12px">👁️ पूरा विवरण</button>'
+                    + '<button type="button" data-remove="' + escapeHtml(l.id) + '" style="padding:7px 12px;border-radius:10px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:700;font-size:12px">बुकमार्क हटाउनुहोस्</button></div></div>').join('')
+                    || '<div style="text-align:center;color:#64748b;padding:24px 8px">' + (term ? 'कुनै मिल्ने व्यक्ति भेटिएन।' : 'अहिलेसम्म कुनै बुकमार्क छैन। व्यक्तिको कार्डमा 🔖 थिच्नुहोस्।') + '</div>';
+            }
+            box.addEventListener('click', async e => {
+                if (e.target === box || e.target.closest('.bm-x')) return box.remove();
+                const v = e.target.closest('[data-view]'), r = e.target.closest('[data-remove]');
+                if (v) { box.remove(); openPersonDetail(v.dataset.view); }
+                if (r) { currentPersonLoanId = null; const p = toggleBookmark(r.dataset.remove); render(); await p; }
+            });
+            q.addEventListener('input', render);
+            document.body.appendChild(box);
+            render();
+        }
         function openPersonDetail(loanId) {
             const loan = loans.find(l => l.id === loanId);
             if (!loan) return;
             currentPersonLoanId = loanId;
             document.getElementById('person-detail-body').innerHTML = buildPersonDetailHtml(loan);
             document.getElementById('person-detail-name').textContent = loan.borrowerName || '';
+            updatePersonBookmarkBtn(loan);
             document.getElementById('person-detail-body').scrollTop = 0;
             document.getElementById('person-detail-modal').classList.remove('hidden');
         }
