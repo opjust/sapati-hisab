@@ -2637,14 +2637,14 @@ const LEDGER_BOOK_RECORDS = [
         }
         function loanMatchesLocFilter(loan) {
             const d = document.getElementById('flt-district').value, p = document.getElementById('flt-palika').value,
-                  w = document.getElementById('flt-ward').value, g = document.getElementById('flt-gau').value.trim().toLowerCase();
+                  w = document.getElementById('flt-ward').value, g = searchText(document.getElementById('flt-gau').value);
             if (!d && !p && !w && !g) return true;
             const loc = getAllLocations().find(l => l.id === loan.locationId);
             if (!loc) return false;
             if (d && geoDistrictOf(loc.municipality) !== d) return false;
             if (p && loc.municipality !== p) return false;
             if (w && ndig(loc.ward) !== w) return false;
-            if (g && !String(loc.village).toLowerCase().includes(g)) return false;
+            if (g && !searchText(loc.village).includes(g)) return false;
             return true;
         }
 
@@ -3289,10 +3289,10 @@ const LEDGER_BOOK_RECORDS = [
             let box = null;
             const esc = t => { try { return escapeHtml(String(t == null ? '' : t)); } catch (e) { return String(t == null ? '' : t).replace(/[<>&"]/g, ''); } };
             function settledLoans(q) {
-                q = (q || '').trim().toLowerCase();
+                q = searchText(q);
                 return (Array.isArray(loans) ? loans : []).filter(l => l.status === 'settled').filter(l => {
                     if (!q) return true;
-                    const hay = [l.borrowerName, l.fatherName, l.phone, l.locationLabel, l.notes].join(' ').toLowerCase();
+                    const hay = searchText([l.borrowerName, l.fatherName, l.phone, l.locationLabel, l.notes].join(' '));
                     return hay.includes(q);
                 });
             }
@@ -3447,10 +3447,13 @@ const LEDGER_BOOK_RECORDS = [
         });
         window.addEventListener('pageshow', () => setTimeout(() => { if (loans.length) clearFiltersSilently(); }, 300));
 
+        // खोजमा ब = व, ह्रस्व = दीर्घ
+        function searchText(t) { return matchText(t).toLowerCase().replace(/व/g, 'ब'); }
+
         function renderDashboard() {
             document.getElementById('header-nepali-date').textContent = formatBsDate(TODAY_BS) + ' वि.सं.';
 
-            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const searchQuery = searchText(document.getElementById('search-input').value);
             const locFilter = document.getElementById('filter-location').value;
             const yearFilter = document.getElementById('filter-taken-year').value;
             const monthFilter = document.getElementById('filter-taken-month').value;
@@ -3566,7 +3569,7 @@ const LEDGER_BOOK_RECORDS = [
                 }
 
                 if (searchQuery) {
-                    const hay = `${loan.borrowerName} ${loan.phone} ${loan.locationLabel} ${loan.notes}`.toLowerCase();
+                    const hay = searchText(`${loan.borrowerName} ${loan.fatherName || ''} ${loan.phone} ${loan.locationLabel} ${loan.notes}`);
                     if (!hay.includes(searchQuery)) return false;
                 }
                 return true;
@@ -4988,13 +4991,13 @@ const LEDGER_BOOK_RECORDS = [
                 + '<div class="bm-list" style="padding:0 12px 12px;overflow-y:auto;min-height:0"></div></div>';
             const q = box.querySelector('.bm-q'), out = box.querySelector('.bm-list');
             function render() {
-                const term = q.value.trim().toLowerCase();
+                const term = searchText(q.value);
                 const seen = new Set();
                 const list = loans.filter(l => {
                     const key = personKey(l);
                     if (seen.has(key) || !isBookmarked(l)) return false;
                     seen.add(key);
-                    return !term || samePersonLoans(l).map(x => [x.borrowerName, x.fatherName, x.phone, x.locationLabel].join(' ')).join(' ').toLowerCase().includes(term);
+                    return !term || searchText(samePersonLoans(l).map(x => [x.borrowerName, x.fatherName, x.phone, x.locationLabel].join(' ')).join(' ')).includes(term);
                 });
                 out.innerHTML = list.map(l => '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px">'
                     + '<b>' + escapeHtml(l.borrowerName) + '</b>'
