@@ -3815,7 +3815,7 @@ const LEDGER_BOOK_RECORDS = [
                                 <span class="text-base leading-none mt-0.5">🕒</span>
                                 <div class="min-w-0">
                                     <div class="text-[10px] font-extrabold tracking-wide text-amber-800">पछिल्लो कारोबार</div>
-                                    <div class="text-[11px] text-amber-950 leading-snug">${escapeHtml(cleanHistoryText(getVisibleHistory(loan)[getVisibleHistory(loan).length - 1]))}</div>
+                                    <div class="text-[11px] text-amber-950 leading-snug">${escapeHtml(cleanHistoryText(getVisibleHistory(loan)[getVisibleHistory(loan).length - 1]).replace(/^.*? मा (?=.*सापटी दर्ता गरिएको)/, ''))}</div>
                                 </div>
                             </div>
                         ` : ''}
