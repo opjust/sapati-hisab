@@ -502,6 +502,9 @@
                 <button type="button" onclick="closeToolsMenu()" class="text-slate-500 hover:text-slate-800 font-bold px-2" aria-label="बन्द गर्नुहोस्">✕</button>
             </div>
             <div class="flex flex-col gap-2">
+                <button type="button" data-close onclick="openFinder()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition">
+                    <span>🔎 मान्छे खोज्नुहोस् (सिधै विवरण)</span>
+                </button>
                 <button type="button" data-close onclick="openQuickCalcModal()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>% छिटो ब्याज क्याल्कुलेटर</span>
                 </button>
@@ -657,7 +660,7 @@
                     <option value="interest_unpaid">यो वर्ष ब्याज नदिएको (बाँकी)</option>
                     <option value="interest_paid">यो वर्ष ब्याज दिएको (बुझाएको)</option>
                     <option value="overdue">१ वर्ष पूरा भएका मात्र</option>
-                    <option value="all">सबै (तिर्न बाँकी)</option>
+                    <option value="all" selected>सबै (तिर्न बाँकी)</option>
                 </select>
                 <button onclick="openLocationModal()" title="नयाँ स्थान थप्नुहोस्" class="fc-btn" style="background:#f0fdfa;color:#115e59;border:1px solid #99f6e4;">📍+</button>
             </div>
@@ -3416,7 +3419,7 @@ const LEDGER_BOOK_RECORDS = [
             resetLocFilter();
             document.getElementById('filter-taken-year').value = 'all';
             document.getElementById('filter-taken-month').value = 'all';
-            document.getElementById('filter-status').value = 'active';
+            document.getElementById('filter-status').value = 'all';
             visibleCardsLimit = 30;
             renderDashboard();
             showToast('सबै फिल्टरहरू हटाइयो।');
@@ -3431,21 +3434,17 @@ const LEDGER_BOOK_RECORDS = [
             resetLocFilter();
             document.getElementById('filter-taken-year').value = 'all';
             document.getElementById('filter-taken-month').value = 'all';
-            document.getElementById('filter-status').value = 'active';
+            document.getElementById('filter-status').value = 'all';
             visibleCardsLimit = 30;
             renderDashboard();
         }
         let hiddenAt = 0;
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) { hiddenAt = Date.now(); return; }
-            // फोटो खिच्न वा कल उठाउन छोटो समय बाहिर जाँदा reset नहोस्
-            if (!hiddenAt || Date.now() - hiddenAt < 30000) return;
+            // app बदलेर फर्कँदा फिल्टर र खोज जस्ताको तस्तै रहन्छ; दिन फेरिए मात्र फेरि लोड
             if (document.querySelector('[id$="-modal"]:not(.hidden)')) return;
-            // दिन फेरिएको भए आजको मिति लिन app फेरि लोड
-            if (bsKey(adToBs(new Date())) !== bsKey(TODAY_BS)) { location.reload(); return; }
-            clearFiltersSilently();
+            if (bsKey(adToBs(new Date())) !== bsKey(TODAY_BS)) location.reload();
         });
-        window.addEventListener('pageshow', () => setTimeout(() => { if (loans.length) clearFiltersSilently(); }, 300));
 
         // खोजमा ब = व, ह्रस्व = दीर्घ
         function searchText(t) { return matchText(t).toLowerCase().replace(/व/g, 'ब'); }
@@ -3697,7 +3696,7 @@ const LEDGER_BOOK_RECORDS = [
             ` : '';
 
             return `
-                <article class="rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${cardBorderClass}">
+                <article data-loan-id="${loan.id}" class="rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${cardBorderClass}">
                     <div class="loan-sticky ${isSettled ? 'is-settled' : ''}">
                                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3>
                                     <button type="button" class="speak-btn no-print" data-speak="${loan.id}" onclick="speakLoan('${loan.id}')" title="यो व्यक्तिको विवरण नेपालीमा सुन्नुहोस्" aria-label="विवरण सुन्नुहोस्">🔊</button>
@@ -5274,8 +5273,97 @@ const LEDGER_BOOK_RECORDS = [
             await loadAppStateAsync();
             fillFromNotes();
             populateLocationDropdowns();
-            renderDashboard();
+            clearFiltersSilently();
         });
     </script>
+<script>
+/* ---- औजार भित्रको खोज: नाम छानेपछि सिधै पूरा विवरण ---- */
+(function () {
+    let box = null;
+    const digits = t => String(t).replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c));
+    const norm = t => digits(searchText(String(t == null ? '' : t)) + ' ' + String(t == null ? '' : t).toLowerCase());
+    // गृहपृष्ठको सूचीमा त्यही मान्छेको कार्डमा पुर्‍याउने (माथि-तलका पनि देखिन्छन्)
+    function goToCard(id) {
+        const l = loans.find(x => x.id === id);
+        if (!l) return;
+        if (l.status === 'settled') return openPersonDetail(id); // चुक्ता खाता गृहपृष्ठमा हुँदैन
+        closeFinder();
+        clearFiltersSilently();
+        const i = lastFilteredLoans.findIndex(x => x.id === id);
+        if (i >= visibleCardsLimit) { visibleCardsLimit = i + 30; renderDashboard(); }
+        setTimeout(() => {
+            const card = document.querySelector('[data-loan-id="' + CSS.escape(String(id)) + '"]');
+            if (!card) return;
+            const hdr = document.getElementById('app-header');
+            window.scrollTo(0, Math.max(0, card.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 12));
+            card.style.outline = '4px solid #f59e0b';
+            setTimeout(() => { card.style.outline = ''; }, 4000);
+        }, 120);
+    }
+    window.closeFinder = function () { if (box) { box.remove(); box = null; } };
+    window.openFinder = function () {
+        closeFinder();
+        box = document.createElement('div');
+        box.className = 'no-print';
+        box.style.cssText = 'position:fixed;inset:0;z-index:48;background:#f8fafc;color:#0f172a;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)';
+        box.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:10px;background:#064e3b">'
+            + '<button type="button" class="f-x" aria-label="पछाडि" style="color:#fff;font-size:22px;padding:4px 8px">←</button>'
+            + '<input class="f-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="नाम, बुबा/पति, फोन, गाउँ, रकम, कैफियत..." style="flex:1;min-width:0;border-radius:999px;padding:11px 16px;font-size:16px;color:#0f172a;background:#fff"></div>'
+            + '<div class="f-list" style="flex:1;min-height:0;overflow-y:auto;padding:10px;max-width:640px;width:100%;margin:0 auto"></div>';
+        document.body.appendChild(box);
+        const q = box.querySelector('.f-q'), out = box.querySelector('.f-list');
+        let found = [];
+        function show() {
+            const words = digits(searchText(q.value)).split(/\s+/).filter(Boolean);
+            found = !words.length ? [] : loans.filter(l => {
+                const hay = norm([l.borrowerName, l.fatherName, l.phone, l.locationLabel, l.notes, l.principal,
+                    l.loanDateBs ? formatBsDate(l.loanDateBs) : '', (l.history || []).join(' ')].join(' '));
+                return words.every(w => hay.includes(w));
+            });
+            const first = words[0] || '';
+            found.sort((a, b) => norm(b.borrowerName).startsWith(first) - norm(a.borrowerName).startsWith(first));
+            out.innerHTML = found.slice(0, 50).map(l => '<button type="button" data-id="' + escapeHtml(l.id) + '" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
+                + '<b>' + escapeHtml(l.borrowerName) + '</b>' + (l.status === 'settled' ? ' <small style="color:#166534">✓ चुक्ता</small>' : '')
+                + '<div style="font-size:12px;color:#475569">' + (l.fatherName ? escapeHtml(l.fatherName) + 'को ' + escapeHtml(l.fatherRelation || 'छोरा') + '<br>' : '')
+                + '📍 ' + escapeHtml(l.locationLabel || '') + (l.phone ? '<br>📞 ' + escapeHtml(l.phone) : '')
+                + '<br>साँवा: ' + formatNepaliCurrency(l.principal) + (l.loanDateBs ? ' • ' + formatBsDate(l.loanDateBs) : '') + '</div></button>').join('')
+                || '<p style="text-align:center;color:#64748b;padding:24px">' + (words.length ? 'कुनै मिल्ने व्यक्ति भेटिएन।' : 'खोज्न लेख्न सुरु गर्नुहोस्।') + '</p>';
+        }
+        q.addEventListener('input', show);
+        q.addEventListener('keydown', e => { if (e.key === 'Enter') { q.blur(); if (found.length === 1) goToCard(found[0].id); } });
+        box.addEventListener('click', e => {
+            if (e.target.closest('.f-x')) return closeFinder();
+            const r = e.target.closest('[data-id]');
+            if (r) { q.blur(); goToCard(r.dataset.id); }
+        });
+        show();
+        q.focus();
+    };
+})();
+
+/* ---- मोबाइलको Back बटन: माथिको विन्डो बन्द, त्यसपछि खोज/फिल्टर "सबै" मा ---- */
+(function () {
+    const val = id => (document.getElementById(id) || {}).value || '';
+    const openModals = () => Array.from(document.querySelectorAll('[id$="-modal"]:not(.hidden)'));
+    const popups = () => Array.from(document.body.children).filter(e => e.tagName === 'DIV' && !e.id && e.style.position === 'fixed');
+    const menuOpen = () => document.getElementById('tools-menu').style.visibility === 'visible';
+    const filtered = () => isSearchResultsOnlyMode || !!(val('search-input') || val('search-input-lower') || val('flt-district') || val('flt-palika') || val('flt-ward') || val('flt-gau'))
+        || val('filter-status') !== 'all' || val('filter-taken-year') !== 'all' || val('filter-taken-month') !== 'all';
+    const dirty = () => openModals().length || popups().length || menuOpen() || filtered();
+    let armed = false;
+    function arm() { if (!armed && dirty()) { history.pushState({ app: 1 }, ''); armed = true; } }
+    ['click', 'input', 'change', 'keyup'].forEach(ev => document.addEventListener(ev, () => setTimeout(arm, 250), true));
+    window.addEventListener('popstate', () => {
+        armed = false;
+        const m = openModals(), p = popups();
+        if (m.length) m[m.length - 1].classList.add('hidden');
+        else if (p.length) { const top = p[p.length - 1]; top.remove(); closeFinder(); }
+        else if (menuOpen()) closeToolsMenu();
+        else if (filtered()) { clearTimeout(searchDebounceTimer); clearFiltersSilently(); }
+        else return history.back();
+        arm();
+    });
+})();
+</script>
 </body>
 </html>
