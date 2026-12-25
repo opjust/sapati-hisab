@@ -5350,11 +5350,22 @@ const LEDGER_BOOK_RECORDS = [
     const filtered = () => isSearchResultsOnlyMode || !!(val('search-input') || val('search-input-lower') || val('flt-district') || val('flt-palika') || val('flt-ward') || val('flt-gau'))
         || val('filter-status') !== 'all' || val('filter-taken-year') !== 'all' || val('filter-taken-month') !== 'all';
     const dirty = () => openModals().length || popups().length || menuOpen() || filtered();
+    /* किबोर्ड खुला छ कि छैन: स्क्रिनको देखिने उचाइ घटेको हेरेर थाहा पाउने */
+    const fullH = {};
+    const viewH = () => window.visualViewport ? visualViewport.height * visualViewport.scale : window.innerHeight;
+    const trackH = () => { const w = window.innerWidth; fullH[w] = Math.max(fullH[w] || 0, viewH()); };
+    trackH();
+    window.addEventListener('resize', trackH);
+    document.addEventListener('focusin', trackH, true);
+    const typing = () => { const el = document.activeElement; return el && el.matches('input, textarea') ? el : null; };
+    const keyboardOpen = () => !!typing() && (fullH[window.innerWidth] || 0) - viewH() > 150;
     let armed = false;
     function arm() { if (!armed && dirty()) { history.pushState({ app: 1 }, ''); armed = true; } }
     ['click', 'input', 'change', 'keyup'].forEach(ev => document.addEventListener(ev, () => setTimeout(arm, 250), true));
     window.addEventListener('popstate', () => {
         armed = false;
+        // पहिलो Back: किबोर्ड मात्र तल झार्ने, लेखेको नाम जस्ताको तस्तै राख्ने
+        if (keyboardOpen()) { typing().blur(); arm(); return; }
         const m = openModals(), p = popups();
         if (m.length) m[m.length - 1].classList.add('hidden');
         else if (p.length) { const top = p[p.length - 1]; top.remove(); closeFinder(); }
