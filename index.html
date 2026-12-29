@@ -460,6 +460,11 @@
 #filtered-summary-strip+#loans-container{margin-top:8px}
 #loans-container:empty{display:none}
 #empty-state{margin-top:8px;padding-top:20px;padding-bottom:20px}
+.loan-sticky{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-content:start;align-items:center}
+.loan-sticky>*{grid-column:1;justify-self:start}
+.loan-sticky h3{overflow-wrap:anywhere}
+.loan-sticky .card-acts{grid-column:2;grid-row:1 / span 3;display:flex;gap:10px;align-self:center}
+.card-acts .speak-btn{width:38px;height:38px}
 .speak-btn.bm-on{background:#f59e0b;border-color:#b45309}
 #person-bookmark-btn.bm-on{background:#f59e0b;border-color:#b45309;color:#000}
 .speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
@@ -526,7 +531,8 @@
                 <button type="button" data-close onclick="openSettledList()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>✅ चुक्ता भएकाको विवरण (पैसा तिरिसकेका)</span>
                 </button>
-                <button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                <button type="button" data-close onclick="openRepeatList()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-slate-800 font-semibold px-3 py-2.5 rounded-lg transition">👥 धेरै पटक सापटी लिनेहरू</button>
+<button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
                     <span>🔖 बुकमार्क गरिएका व्यक्तिहरू</span>
                 </button>
                 <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
@@ -628,9 +634,9 @@
             <div class="fc-row">
                 <div class="fc-search">
                     <span class="fc-ico">🔍</span>
-                    <input type="text" id="search-input-lower" oninput="syncSearchInputs('lower'); debouncedRender();" onkeydown="if(event.key==='Enter'){visibleCardsLimit = 30;renderDashboard();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्..." class="fc-in">
+                    <input type="text" id="search-input-lower" oninput="syncSearchInputs('lower'); debouncedRender();" onkeydown="if(event.key==='Enter'){visibleCardsLimit = 10;renderDashboard();}" placeholder="नाम, क्र.सं., फोन वा गाउँ खोज्नुहोस्..." class="fc-in">
                 </div>
-                <button type="button" onclick="visibleCardsLimit = 30;renderDashboard();" class="fc-btn" style="background:#047857;color:#fff;">🔍 खोज्नुहोस्</button>
+                <button type="button" onclick="visibleCardsLimit = 10;renderDashboard();" class="fc-btn" style="background:#047857;color:#fff;">🔍 खोज्नुहोस्</button>
                 <button type="button" onclick="clearAllSearches()" class="fc-btn" style="background:#e2e8f0;color:#334155;">✕</button>
             </div>
 
@@ -1712,7 +1718,7 @@ const STORAGE_LOANS_KEY = 'dilasaini_nepali_loans_v9';
         let loans = [];
         let customLocations = [];
         let currentFormPhotos = [];
-        let visibleCardsLimit = 30;
+        let visibleCardsLimit = 10;
         let isSearchResultsOnlyMode = false;
         const TODAY_BS = adToBs(new Date());
         let calcRefBs = { ...TODAY_BS };
@@ -1951,9 +1957,13 @@ const LEDGER_BOOK_RECORDS = [
         document.addEventListener('change', e => { if (e.target.id === 'loc-ward') fillGauFromForm(); });
 
         // खाली बुबाको नाम र नछानिएको गाउँ/टोल मात्र भर्ने; पहिले भरिएको कुरा नबदल्ने
+        const notesDone = new WeakMap();
+        function notesSig(loan) { return [loan.notes, loan.fatherName, loan.locationId, loan.locationLabel, customLocations.length].join('|'); }
         function fillFromNotes() {
             loans.forEach(loan => {
                 if (!String(loan.notes || '').trim()) return;
+                if (notesDone.get(loan) === notesSig(loan)) return;
+                setTimeout(() => notesDone.set(loan, notesSig(loan)), 0);
                 if (!String(loan.fatherName || '').trim()) {
                     const f = fatherFromNotes(loan.notes);
                     if (f && f.name) { loan.fatherName = f.name; loan.fatherRelation = f.relation; }
@@ -2106,7 +2116,10 @@ const LEDGER_BOOK_RECORDS = [
                 if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
             });
 
-            let fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            docClone.querySelectorAll('body > div:not([id])').forEach(el => { if (el.style.position === 'fixed') el.remove(); });
+    const pd = docClone.querySelector('#person-detail-modal');
+    if (pd) pd.classList.add('hidden');
+    let fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
             const payload = JSON.stringify({
                 savedAtBs: formatBsDate(TODAY_BS),
                 loans: loans,
@@ -2224,7 +2237,27 @@ const LEDGER_BOOK_RECORDS = [
             showToast('सबै डाटा र फोटो सहितको अद्यावधिक HTML फाइल डाउनलोड भयो!');
         }
 
-        async function saveAppStateAsync() {
+        let htmlWriteTimer = null, htmlWriting = false, htmlDirty = false;
+function scheduleHtmlWrite() {
+    htmlDirty = true;
+    clearTimeout(htmlWriteTimer);
+    htmlWriteTimer = setTimeout(flushHtmlWrite, 2500);
+}
+async function flushHtmlWrite() {
+    clearTimeout(htmlWriteTimer);
+    if (htmlWriting || !htmlDirty || !htmlFileHandle) return;
+    htmlWriting = true; htmlDirty = false;
+    const ok = await writeDirectToConnectedHtmlFile(true);
+    htmlWriting = false;
+    const badge = document.getElementById('live-save-status');
+    if (badge) badge.textContent = ok ? '✓ ब्राउजर + HTML फाइलमा सुरक्षित' : '⚠ HTML फाइलमा सेभ भएन, फेरि जोड्नुहोस्';
+    if (!ok) showToast('HTML फाइलमा सेभ भएन। ☰ बाट फाइल फेरि जोड्नुहोस्।', true);
+    else if (htmlDirty) scheduleHtmlWrite();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushHtmlWrite(); });
+window.addEventListener('beforeunload', e => { if (htmlDirty || htmlWriting) { flushHtmlWrite(); e.preventDefault(); e.returnValue = ''; } });
+
+async function saveAppStateAsync() {
             fillFromNotes();
             await idbSet(STORAGE_LOCATIONS_KEY, customLocations);
             await idbSet(STORAGE_LOANS_KEY, loans);
@@ -2236,12 +2269,9 @@ const LEDGER_BOOK_RECORDS = [
 
             const statusBadge = document.getElementById('live-save-status');
             if (htmlFileHandle) {
-                const ok = await writeDirectToConnectedHtmlFile(true);
-                if (statusBadge && ok) {
-                    statusBadge.textContent = '✓ ब्राउजर + HTML फाइलमा सुरक्षित';
-                    statusBadge.className = 'bg-teal-700 text-white border border-teal-800 px-2.5 py-1.5 rounded-lg font-bold';
-                }
-            } else if (statusBadge) {
+        scheduleHtmlWrite();
+        if (statusBadge) statusBadge.textContent = '✓ ब्राउजरमा सुरक्षित, HTML फाइलमा लेख्दै...';
+    } else if (statusBadge) {
                 statusBadge.textContent = '✓ ब्राउजरमा तुरुन्तै सुरक्षित';
                 statusBadge.className = 'bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg font-bold';
             }
@@ -2778,7 +2808,7 @@ const LEDGER_BOOK_RECORDS = [
         function triggerUpperSearchResultsOnly() {
             syncSearchInputs('top');
             isSearchResultsOnlyMode = true;
-            visibleCardsLimit = 30;
+            visibleCardsLimit = 10;
             renderDashboard();
         }
 
@@ -2825,16 +2855,16 @@ const LEDGER_BOOK_RECORDS = [
             if (topEl) topEl.value = '';
             if (lowerEl) lowerEl.value = '';
             isSearchResultsOnlyMode = false;
-            visibleCardsLimit = 30;
+            visibleCardsLimit = 10;
             renderDashboard();
         }
 
         function debouncedRender() {
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(() => {
-                visibleCardsLimit = 30;
+                visibleCardsLimit = 10;
                 renderDashboard();
-            }, 150);
+            }, 250);
         }
 
         /* Remember where the person was scrolled before a search, and go back there afterwards */
@@ -3385,14 +3415,11 @@ const LEDGER_BOOK_RECORDS = [
         })();
 
         function showMoreLoans() {
-            visibleCardsLimit += 50;
+            visibleCardsLimit += 20;
             renderDashboard();
         }
 
-        function showAllLoans() {
-            visibleCardsLimit = 99999;
-            renderDashboard();
-        }
+        function showAllLoans() { renderDashboard(); }
 
         function quickFilterThisYearMonth(mode) {
             if (mode === 'year') {
@@ -3406,7 +3433,7 @@ const LEDGER_BOOK_RECORDS = [
                 document.getElementById('filter-status').value = 'all';
                 showToast(`वि.सं. ${toNepaliDigits(calcRefBs.year)} ${BS_MONTHS[calcRefBs.month - 1]} महिनामा पैसा लिने व्यक्तिहरू देखाइएको छ।`);
             }
-            visibleCardsLimit = 30;
+            visibleCardsLimit = 10;
             renderDashboard();
         }
 
@@ -3420,7 +3447,7 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('filter-taken-year').value = 'all';
             document.getElementById('filter-taken-month').value = 'all';
             document.getElementById('filter-status').value = 'all';
-            visibleCardsLimit = 30;
+            visibleCardsLimit = 10;
             renderDashboard();
             showToast('सबै फिल्टरहरू हटाइयो।');
         }
@@ -3435,7 +3462,7 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('filter-taken-year').value = 'all';
             document.getElementById('filter-taken-month').value = 'all';
             document.getElementById('filter-status').value = 'all';
-            visibleCardsLimit = 30;
+            visibleCardsLimit = 10;
             renderDashboard();
         }
         let hiddenAt = 0;
@@ -3626,16 +3653,8 @@ const LEDGER_BOOK_RECORDS = [
             }
 
             emptyState.classList.add('hidden');
-            const sliceToRender = filtered.slice(0, visibleCardsLimit);
-            bookmarkCache = new Set(loans.filter(l => l.bookmarked).map(personKey));
-            container.innerHTML = sliceToRender.map(({ loan, calc }) => renderLoanCard(loan, calc)).join('');
-            bookmarkCache = null;
-
-            if (filtered.length > visibleCardsLimit) {
-                paginationBar.classList.remove('hidden');
-            } else {
-                paginationBar.classList.add('hidden');
-            }
+            drawAllCards(container, filtered);
+            paginationBar.classList.add('hidden');
         }
 
         // एउटै मान्छेका सबै सक्रिय सापटी बाहिरको कार्डमै देखाउने
@@ -3662,6 +3681,58 @@ const LEDGER_BOOK_RECORDS = [
                     <div class="flex justify-between text-amber-800 text-sm"><span>कुल बुझाउनुपर्ने</span><span>${formatNepaliCurrency(sumT)}</span></div>
                 </div>
             </div>`;
+        }
+
+        /* सबै खाता एकैचोटि देखिन्छन्; स्क्रिन नजिकका मात्र पूरा बन्छन्, त्यसैले हयाङ हुँदैन */
+        const cardHeights = new Map();
+        let cardWatcher = null;
+        function shellHtml(loan) {
+            const h = cardHeights.get(loan.id) || 1400;
+            return `<article data-loan-id="${loan.id}" data-shell="1" class="rounded-2xl p-5 border border-slate-200 bg-white" style="min-height:${h}px"><h3 class="text-base font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3><div class="text-xs text-slate-600">साँवा ${formatNepaliCurrency(loan.principal)}</div></article>`;
+        }
+        function fillCards(list) {
+            if (!list.length) return;
+            const byId = new Map(loans.map(l => [l.id, l]));
+            personIndex = buildPersonIndex();
+            bookmarkCache = new Set(loans.filter(l => l.bookmarked).map(personKey));
+            list.forEach(el => {
+                const loan = byId.get(el.dataset.loanId);
+                if (!loan || !el.dataset.shell) return;
+                const t = document.createElement('template');
+                t.innerHTML = renderLoanCard(loan, calculateLoanInterest(loan, calcRefBs)).trim();
+                const card = t.content.firstElementChild;
+                el.replaceWith(card);
+                cardWatcher.unobserve(el);
+                cardWatcher.observe(card);
+            });
+            personIndex = null; bookmarkCache = null;
+        }
+        function emptyCard(el) {
+            if (el.dataset.shell || el.contains(document.activeElement) || el.querySelector('details[open], .speaking')) return;
+            const id = el.dataset.loanId, loan = loans.find(l => l.id === id);
+            if (!loan || !el.offsetHeight) return;
+            cardHeights.set(id, el.offsetHeight);
+            const t = document.createElement('template');
+            t.innerHTML = shellHtml(loan);
+            const shell = t.content.firstElementChild;
+            el.replaceWith(shell);
+            cardWatcher.unobserve(el);
+            cardWatcher.observe(shell);
+        }
+        function drawAllCards(container, items) {
+            const wasFull = new Set([...container.querySelectorAll('article:not([data-shell])')].map(e => {
+                if (e.offsetHeight) cardHeights.set(e.dataset.loanId, e.offsetHeight);
+                return e.dataset.loanId;
+            }));
+            if (cardWatcher) cardWatcher.disconnect();
+            cardWatcher = new IntersectionObserver(entries => {
+                fillCards(entries.filter(e => e.isIntersecting && e.target.dataset.shell).map(e => e.target));
+                entries.filter(e => !e.isIntersecting && e.target.isConnected).forEach(e => emptyCard(e.target));
+            }, { rootMargin: '1500px 0px' });
+            container.innerHTML = items.map(({ loan }) => shellHtml(loan)).join('');
+            const cards = [...container.children];
+            cards.forEach(c => cardWatcher.observe(c));
+            fillCards(cards.filter((c, i) => i < 3 || wasFull.has(c.dataset.loanId)));
         }
 
         function renderLoanCard(loan, calc) {
@@ -3699,8 +3770,10 @@ const LEDGER_BOOK_RECORDS = [
                 <article data-loan-id="${loan.id}" class="rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${cardBorderClass}">
                     <div class="loan-sticky ${isSettled ? 'is-settled' : ''}">
                                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3>
-                                    <button type="button" class="speak-btn no-print" data-speak="${loan.id}" onclick="speakLoan('${loan.id}')" title="यो व्यक्तिको विवरण नेपालीमा सुन्नुहोस्" aria-label="विवरण सुन्नुहोस्">🔊</button>
+                                    <span class="card-acts no-print">
+<button type="button" class="speak-btn no-print" data-speak="${loan.id}" onclick="speakLoan('${loan.id}')" title="यो व्यक्तिको विवरण नेपालीमा सुन्नुहोस्" aria-label="विवरण सुन्नुहोस्">🔊</button>
                                     <button type="button" class="speak-btn no-print ${isBookmarked(loan) ? 'bm-on' : ''}" onclick="toggleBookmark('${loan.id}')" title="${isBookmarked(loan) ? 'बुकमार्क हटाउनुहोस्' : 'बुकमार्क गर्नुहोस्'}" aria-label="बुकमार्क" aria-pressed="${isBookmarked(loan)}">🔖</button>
+</span>
                                     ${isSettled ? `
                                         <span class="bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                                             ✓ चुक्ता भइसकेको
@@ -3909,7 +3982,10 @@ const LEDGER_BOOK_RECORDS = [
             document.getElementById('loan-modal').classList.add('hidden');
         }
 
+        let lastSubmitAt = 0;
         async function saveLoanRecord(e) {
+            if (Date.now() - lastSubmitAt < 1000) { e.preventDefault(); return; }
+            lastSubmitAt = Date.now();
             e.preventDefault();
             const editId = document.getElementById('edit-loan-id').value;
             const borrowerName = document.getElementById('borrower-name').value.trim();
@@ -3994,9 +4070,9 @@ const LEDGER_BOOK_RECORDS = [
                 showToast('नयाँ सापटी खाता सुरक्षित गरियो।');
             }
 
-            await saveAppStateAsync();
             closeLoanModal();
             renderDashboard();
+            await saveAppStateAsync();
         }
 
         function confirmDeleteLoan(loanId) {
@@ -4900,7 +4976,17 @@ const LEDGER_BOOK_RECORDS = [
         function normPersonName(n) { return String(n || '').replace(/\s+/g, ' ').trim(); }
         // एउटै मान्छे: नाम र बुबा/पतिको नाम दुवै मिल्नुपर्छ। बुबाको नाम खाली भए ठेगाना पनि मिल्नुपर्छ।
         // ह्रस्व/दीर्घ फरक (हरी = हरि) लाई मिलान गर्दा मात्र एउटै मान्ने; सेभ भएको नाम बदलिँदैन
-        function matchText(n) {
+        const matchMemo = new Map();
+function matchText(n) {
+    let v = matchMemo.get(n);
+    if (v === undefined) {
+        if (matchMemo.size > 20000) matchMemo.clear();
+        v = matchTextRaw(n);
+        matchMemo.set(n, v);
+    }
+    return v;
+}
+function matchTextRaw(n) {
             return normPersonName(n).normalize('NFC').replace(/ी/g, 'ि').replace(/ू/g, 'ु').replace(/ई/g, 'इ').replace(/ऊ/g, 'उ');
         }
         function personKey(l) {
@@ -4986,7 +5072,14 @@ const LEDGER_BOOK_RECORDS = [
         let currentPersonLoanId = null;
 
         /* ---- बुकमार्क: खाताभित्रै bookmarked सेभ हुन्छ, त्यसैले ब्याकअप/Drive/HTML सबैमा जान्छ ---- */
-        function samePersonLoans(loan) {
+        let personIndex = null; // रेन्डर हुँदा मात्र: व्यक्ति -> उसका खाताहरू
+function buildPersonIndex() {
+    const m = new Map();
+    loans.forEach(l => { const k = personKey(l); if (!m.has(k)) m.set(k, []); m.get(k).push(l); });
+    return m;
+}
+function samePersonLoans(loan) {
+    if (personIndex) return (personIndex.get(personKey(loan)) || []).slice();
             return loans.filter(l => personKey(l) === personKey(loan));
         }
         let bookmarkCache = null;
@@ -5045,7 +5138,45 @@ const LEDGER_BOOK_RECORDS = [
             document.body.appendChild(box);
             render();
         }
-        function openPersonDetail(loanId) {
+        function openRepeatList() {
+    const box = document.createElement('div');
+    box.className = 'no-print';
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45;display:flex;align-items:center;justify-content:center;padding:12px';
+    box.innerHTML = '<div style="background:#f8fafc;color:#0f172a;border-radius:16px;max-width:560px;width:100%;display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden">'
+        + '<div style="background:#064e3b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><b>👥 धेरै पटक सापटी लिनेहरू</b><button type="button" class="rp-x" aria-label="बन्द गर्नुहोस्" style="color:#fff;padding:4px 8px">✕</button></div>'
+        + '<div style="padding:10px 12px"><input class="rp-q" type="search" placeholder="नाम, फोन वा गाउँ खोज्नुहोस्..." style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:16px"></div>'
+        + '<div class="rp-list" style="padding:0 12px 12px;overflow-y:auto;min-height:0"></div></div>';
+    const q = box.querySelector('.rp-q'), out = box.querySelector('.rp-list');
+    const groups = [...buildPersonIndex().values()].filter(g => g.length > 1).sort((a, b) => b.length - a.length);
+    function render() {
+        const term = searchText(q.value);
+        const list = groups.filter(g => !term || searchText(g.map(x => [x.borrowerName, x.fatherName, x.phone, x.locationLabel].join(' ')).join(' ')).includes(term));
+        out.innerHTML = list.map(g => {
+            const l = g[0];
+            let due = 0;
+            const rows = g.slice().sort((a, b) => bsKey(a.loanDateBs || { year: 0, month: 0, day: 0 }) - bsKey(b.loanDateBs || { year: 0, month: 0, day: 0 })).map((x, i) => {
+                const settled = x.status === 'settled';
+                const total = settled ? 0 : calculateLoanInterest(x, calcRefBs).totalPayable;
+                due += total;
+                return '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e2e8f0;padding:6px 0;font-size:12px"><span>' + toNepaliDigits(i + 1) + '. ' + (x.loanDateBs ? formatBsDate(x.loanDateBs) : '') + '<br>साँवा ' + formatNepaliCurrency(x.principal) + '</span><b style="text-align:right">' + (settled ? '✓ चुक्ता' : 'तिर्न बाँकी<br>' + formatNepaliCurrency(total)) + '</b></div>';
+            }).join('');
+            return '<details style="background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px">'
+                + '<summary style="cursor:pointer"><b>' + escapeHtml(l.borrowerName) + '</b> (' + toNepaliDigits(g.length) + ' पटक)'
+                + '<div style="font-size:12px;color:#475569">📍 ' + escapeHtml(l.locationLabel || '') + '<br>कुल तिर्न बाँकी: ' + formatNepaliCurrency(due) + '</div></summary>'
+                + rows
+                + '<button type="button" data-view="' + escapeHtml(l.id) + '" style="margin-top:6px;padding:8px 12px;border-radius:10px;background:#065f46;color:#fff;font-weight:700;font-size:12px">👁️ पूरा विवरण</button></details>';
+        }).join('') || '<div style="text-align:center;color:#64748b;padding:24px 8px">' + (term ? 'कुनै मिल्ने व्यक्ति भेटिएन।' : 'एकभन्दा धेरै पटक सापटी लिने कोही छैन।') + '</div>';
+    }
+    box.addEventListener('click', e => {
+        if (e.target === box || e.target.closest('.rp-x')) return box.remove();
+        const v = e.target.closest('[data-view]');
+        if (v) { box.remove(); openPersonDetail(v.dataset.view); }
+    });
+    q.addEventListener('input', render);
+    document.body.appendChild(box);
+    render();
+}
+function openPersonDetail(loanId) {
             const loan = loans.find(l => l.id === loanId);
             if (!loan) return;
             currentPersonLoanId = loanId;
@@ -5290,12 +5421,13 @@ const LEDGER_BOOK_RECORDS = [
         closeFinder();
         clearFiltersSilently();
         const i = lastFilteredLoans.findIndex(x => x.id === id);
-        if (i >= visibleCardsLimit) { visibleCardsLimit = i + 30; renderDashboard(); }
+        
         setTimeout(() => {
             const card = document.querySelector('[data-loan-id="' + CSS.escape(String(id)) + '"]');
             if (!card) return;
             const hdr = document.getElementById('app-header');
-            window.scrollTo(0, Math.max(0, card.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 12));
+            const jump = () => window.scrollTo(0, Math.max(0, card.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 12));
+            jump(); setTimeout(jump, 200); setTimeout(jump, 500);
             card.style.outline = '4px solid #f59e0b';
             setTimeout(() => { card.style.outline = ''; }, 4000);
         }, 120);
