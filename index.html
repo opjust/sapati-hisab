@@ -471,6 +471,618 @@
 .speak-btn.bm-on{background:#f59e0b;border-color:#b45309}
 #person-bookmark-btn.bm-on{background:#f59e0b;border-color:#b45309;color:#000}
 .speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
+
+        /* =====================================================================
+           5-PILLAR PREMIUM DESIGN SYSTEM
+           1. Visual Hierarchy   (Numbers you need come first)
+           2. 8-Point Grid       (--s-1: 8px, --s-2: 16px, --s-3: 24px, --s-4: 32px)
+           3. 4-Step Type Scale  (--t-display, --t-title, --t-body, --t-meta)
+           4. Layered Glass      (Translucent panes + specular borders + blur)
+           5. Ambient Light      (Soft emerald/teal/gold atmospheric glow)
+           ===================================================================== */
+        :root {
+            /* 3. Strict 4-Step Type Scale (replaces 10+ ad-hoc sizes) */
+            --t-display: 1.75rem;   /* 28px — Hero & primary totals */
+            --t-title:   1.125rem;  /* 18px — Borrower names, section titles, card metrics */
+            --t-body:    0.9375rem; /* 15px — Reading copy, controls, inputs, buttons */
+            --t-meta:    0.75rem;   /* 12px — Labels, captions, badges, amount-in-words */
+
+            /* 2. Strict 8-Point Grid Spacing Tokens */
+            --s-1: 8px;
+            --s-2: 16px;
+            --s-3: 24px;
+            --s-4: 32px;
+            --s-5: 40px;
+            --s-6: 48px;
+
+            /* 4. Layered Glass Tokens */
+            --glass-bg: rgba(255, 255, 255, 0.72);
+            --glass-bg-strong: rgba(255, 255, 255, 0.86);
+            --glass-bg-subtle: rgba(255, 255, 255, 0.56);
+            --glass-border: rgba(255, 255, 255, 0.82);
+            --glass-edge: rgba(15, 23, 42, 0.08);
+            --glass-blur: blur(20px) saturate(155%);
+            --glass-blur-sm: blur(12px) saturate(140%);
+
+            /* 5. Ambient Shadows & Specular Highlights */
+            --sh-float:
+                0 1px 2px rgba(6, 78, 59, 0.05),
+                0 10px 28px -8px rgba(6, 78, 59, 0.11),
+                inset 0 1px 0 rgba(255, 255, 255, 0.92);
+            --sh-hover:
+                0 2px 6px rgba(6, 78, 59, 0.07),
+                0 18px 36px -10px rgba(6, 78, 59, 0.16),
+                inset 0 1px 0 rgba(255, 255, 255, 0.96);
+            --sh-hero:
+                0 4px 12px rgba(6, 78, 59, 0.22),
+                0 24px 48px -12px rgba(6, 78, 59, 0.34),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            --sh-modal:
+                0 28px 64px -16px rgba(2, 44, 34, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --r-card: 24px;
+            --r-chip: 16px;
+            --r-ctrl: 12px;
+        }
+
+        /* 5. Ambient Light Backdrop Canvas */
+        html {
+            background-color: #ecf4f1;
+        }
+        body {
+            background-color: #ecf4f1;
+            background-image: linear-gradient(180deg, #f3f9f6 0%, #eaf2ef 52%, #f1f4f8 100%);
+            color: #0f172a;
+            font-size: var(--t-body);
+            line-height: 1.5;
+            position: relative;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(64vw 48vw at 8% 4%, rgba(16, 185, 129, 0.20) 0%, rgba(16, 185, 129, 0) 68%),
+                radial-gradient(56vw 44vw at 94% 6%, rgba(251, 191, 36, 0.20) 0%, rgba(251, 191, 36, 0) 66%),
+                radial-gradient(52vw 46vw at 82% 88%, rgba(20, 184, 166, 0.16) 0%, rgba(20, 184, 166, 0) 68%),
+                radial-gradient(48vw 42vw at 14% 82%, rgba(52, 211, 153, 0.14) 0%, rgba(52, 211, 153, 0) 70%);
+        }
+
+        /* Tabular numerals so every money column aligns crisply */
+        #stat-total-principal,
+        #stat-this-year-principal,
+        #stat-total-interest,
+        #stat-grand-total,
+        #stat-overdue-count,
+        .fin-chip-val,
+        .tabular-nums {
+            font-variant-numeric: tabular-nums lining-nums;
+            letter-spacing: -0.02em;
+        }
+
+        /* 3. Collapse ALL utility font sizes strictly to the 4-Step Type Scale */
+        .text-\[10px\], .text-\[11px\], .text-xs {
+            font-size: var(--t-meta) !important;
+            line-height: 1.45;
+        }
+        .text-sm, .text-base, .sm\:text-sm, .sm\:text-base {
+            font-size: var(--t-body) !important;
+            line-height: 1.5;
+        }
+        .text-lg, .text-xl, .sm\:text-lg, .sm\:text-xl {
+            font-size: var(--t-title) !important;
+            line-height: 1.3;
+        }
+        .text-2xl {
+            font-size: var(--t-display) !important;
+            line-height: 1.15;
+        }
+
+        /* 2. Normalize Core Container Spacing to 8-Point Grid */
+        main.max-w-7xl {
+            max-width: 88rem;
+            width: 100%;
+            padding: var(--s-3) var(--s-2) calc(var(--s-6) * 2) !important;
+            gap: var(--s-3);
+        }
+        main.space-y-6 > * + * {
+            margin-top: var(--s-3) !important;
+        }
+        @media (min-width: 768px) {
+            main.max-w-7xl {
+                padding: var(--s-4) var(--s-3) calc(var(--s-6) * 2) !important;
+            }
+        }
+
+        /* 4. Compact Layered Glass Sticky Header */
+        header#app-header.bg-header-grad {
+            background: linear-gradient(125deg, rgba(4, 59, 45, 0.90) 0%, rgba(6, 95, 70, 0.86) 54%, rgba(17, 94, 89, 0.86) 100%) !important;
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 6px 24px -10px rgba(2, 44, 34, 0.35), inset 0 -1px 0 rgba(251, 191, 36, 0.16);
+        }
+        .hd-wrap {
+            max-width: 88rem;
+            padding: 6px var(--s-2) !important;
+            gap: 6px !important;
+        }
+        @media (min-width: 1024px) {
+            .hd-wrap {
+                padding: 6px var(--s-3) !important;
+                gap: var(--s-2) !important;
+            }
+        }
+        .hd-top { gap: var(--s-1) !important; }
+        .hd-logo {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 10px !important;
+            font-size: var(--t-body) !important;
+            background: linear-gradient(145deg, #fef08a 0%, #fbbf24 55%, #f59e0b 100%) !important;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+        }
+        .hd-title h1 {
+            font-size: var(--t-body) !important;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.15;
+        }
+        .hd-sub {
+            font-size: var(--t-meta) !important;
+            gap: 2px 6px !important;
+            margin-top: 1px;
+            line-height: 1.25;
+            color: rgba(209, 250, 229, 0.92);
+        }
+        .hd-date {
+            background: rgba(255, 255, 255, 0.16) !important;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 0 7px !important;
+            line-height: 1.35;
+            backdrop-filter: blur(8px);
+        }
+        .hd-ico {
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 10px !important;
+            font-size: var(--t-meta) !important;
+            background: rgba(255, 255, 255, 0.14) !important;
+            border: 1px solid rgba(255, 255, 255, 0.26) !important;
+            backdrop-filter: blur(10px);
+            transition: transform 0.16s ease, background 0.16s ease;
+        }
+        .hd-ico:hover {
+            background: rgba(255, 255, 255, 0.24) !important;
+            transform: translateY(-1px);
+        }
+        .hd-search { gap: 6px !important; }
+        .hd-box span { left: 10px !important; font-size: var(--t-meta) !important; }
+        .hd-box input {
+            padding: 4px 10px 4px 30px !important;
+            min-height: 32px;
+            height: 32px;
+            border-radius: 10px !important;
+            font-size: var(--t-meta) !important;
+            background: rgba(255, 255, 255, 0.92) !important;
+            border: 1px solid rgba(255, 255, 255, 0.9) !important;
+            box-shadow: inset 0 1px 2px rgba(6, 78, 59, 0.08), 0 3px 10px rgba(2, 44, 34, 0.12) !important;
+        }
+        .hd-btn {
+            min-height: 32px;
+            height: 32px;
+            padding: 0 12px !important;
+            border-radius: 10px !important;
+            font-size: var(--t-meta) !important;
+            background: linear-gradient(145deg, #fde68a 0%, #fbbf24 100%) !important;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .hd-btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+        .hd-x {
+            min-height: 32px;
+            min-width: 32px;
+            height: 32px;
+            padding: 0 !important;
+            border-radius: 10px !important;
+            font-size: var(--t-meta) !important;
+        }
+
+        /* 1. Visual Hierarchy — Hero KPI Bento Section */
+        #dashboard-summary-section {
+            display: grid !important;
+            grid-template-columns: 1fr !important;
+            gap: var(--s-2) !important;
+            margin-top: 0 !important;
+        }
+        @media (min-width: 640px) {
+            #dashboard-summary-section {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            #dashboard-summary-section .kpi-hero {
+                grid-column: span 2 / span 2;
+            }
+        }
+        @media (min-width: 1024px) {
+            #dashboard-summary-section {
+                grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+                grid-template-rows: auto auto;
+            }
+            #dashboard-summary-section .kpi-hero {
+                grid-column: 1 / 2;
+                grid-row: 1 / 3;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+        }
+
+        /* Primary Hero Card — Total Receivable First */
+        .kpi-hero {
+            position: relative;
+            overflow: hidden;
+            padding: var(--s-3) !important;
+            border-radius: var(--r-card) !important;
+            background:
+                radial-gradient(circle at 88% 14%, rgba(251, 191, 36, 0.34) 0%, rgba(251, 191, 36, 0) 56%),
+                linear-gradient(145deg, rgba(6, 78, 59, 0.94) 0%, rgba(6, 95, 70, 0.90) 58%, rgba(15, 118, 110, 0.88) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.28) !important;
+            box-shadow: var(--sh-hero) !important;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            color: #ffffff;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .kpi-hero:hover {
+            transform: translateY(-2px);
+        }
+        .kpi-hero .kpi-label {
+            color: #d1fae5 !important;
+            font-size: var(--t-meta) !important;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .kpi-hero .kpi-icon {
+            width: 48px !important;
+            height: 48px !important;
+            border-radius: 16px !important;
+            background: rgba(251, 191, 36, 0.22) !important;
+            border: 1px solid rgba(253, 230, 138, 0.45);
+            color: #fde68a !important;
+            font-size: var(--t-title) !important;
+            backdrop-filter: blur(8px);
+        }
+        .kpi-hero #stat-grand-total {
+            color: #ffffff !important;
+            font-size: var(--t-display) !important;
+            font-weight: 800;
+            margin-top: var(--s-2);
+            text-shadow: 0 2px 12px rgba(2, 44, 34, 0.25);
+        }
+        @media (min-width: 1024px) {
+            .kpi-hero #stat-grand-total {
+                font-size: 2rem !important;
+            }
+        }
+        .kpi-hero #stat-grand-total-words {
+            color: #fde68a !important;
+            font-size: var(--t-meta) !important;
+            margin-top: var(--s-1) !important;
+            font-weight: 600;
+        }
+        .kpi-hero .kpi-foot {
+            margin-top: var(--s-2) !important;
+            padding-top: var(--s-2);
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
+            color: rgba(209, 250, 229, 0.92) !important;
+            font-size: var(--t-meta) !important;
+        }
+
+        /* Secondary KPI Glass Cards */
+        .kpi-card {
+            position: relative;
+            padding: var(--s-2) var(--s-3) !important;
+            border-radius: var(--r-card) !important;
+            background: var(--glass-bg) !important;
+            border: 1px solid var(--glass-border) !important;
+            box-shadow: var(--sh-float) !important;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sh-hover) !important;
+            border-color: rgba(255, 255, 255, 0.96) !important;
+        }
+        .kpi-card .kpi-icon {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 12px !important;
+            font-size: var(--t-body) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .kpi-card .kpi-val {
+            font-size: var(--t-title) !important;
+            font-weight: 800;
+            margin-top: var(--s-1);
+        }
+        .kpi-card.kpi-alert {
+            background: linear-gradient(145deg, rgba(255, 241, 242, 0.78) 0%, rgba(255, 255, 255, 0.74) 100%) !important;
+            border-color: rgba(254, 202, 202, 0.85) !important;
+        }
+
+        /* 4. Layered Glass Filter Panel on 8-Point Grid */
+        #dashboard-filters-section {
+            background: var(--glass-bg) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: var(--r-card) !important;
+            padding: var(--s-2) !important;
+            gap: var(--s-2) !important;
+            box-shadow: var(--sh-float) !important;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+        .fc-row, .fc-wrap, .fc-grid {
+            gap: var(--s-1) !important;
+        }
+        .fc-in, .fc-sel {
+            min-height: 40px;
+            padding: var(--s-1) 12px !important;
+            font-size: var(--t-body) !important;
+            background: rgba(255, 255, 255, 0.74) !important;
+            border: 1px solid rgba(15, 23, 42, 0.12) !important;
+            border-radius: var(--r-ctrl) !important;
+            backdrop-filter: blur(8px);
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .fc-sel { font-size: var(--t-meta) !important; }
+        .fc-sel.fc-ind {
+            background: rgba(238, 242, 255, 0.82) !important;
+            border-color: rgba(199, 210, 254, 0.9) !important;
+        }
+        .fc-search .fc-in { padding-left: 36px !important; }
+        .fc-search .fc-ico { left: 12px !important; font-size: var(--t-meta) !important; }
+        .fc-btn {
+            min-height: 40px;
+            padding: var(--s-1) var(--s-2) !important;
+            font-size: var(--t-body) !important;
+            border-radius: var(--r-ctrl) !important;
+            box-shadow: 0 2px 6px rgba(6, 78, 59, 0.12);
+        }
+        .fc-pill {
+            min-height: 32px;
+            padding: 4px 12px !important;
+            font-size: var(--t-meta) !important;
+            border-radius: 999px !important;
+            backdrop-filter: blur(8px);
+        }
+        .fc-sep {
+            border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+            padding-top: var(--s-2) !important;
+        }
+
+        /* Filtered Summary Strip — Glass Bar */
+        #filtered-summary-strip {
+            background: var(--glass-bg) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: var(--r-chip) !important;
+            padding: var(--s-2) !important;
+            gap: var(--s-1) !important;
+            box-shadow: var(--sh-float);
+            backdrop-filter: var(--glass-blur-sm);
+            -webkit-backdrop-filter: var(--glass-blur-sm);
+            font-size: var(--t-meta) !important;
+        }
+
+        /* 4. Layered Glass Loan Cards on 8-Point Grid */
+        #loans-container {
+            gap: var(--s-3) !important;
+        }
+        #loans-container > article {
+            background: var(--glass-bg-strong) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: var(--r-card) !important;
+            padding: var(--s-3) !important;
+            box-shadow: var(--sh-float) !important;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        #loans-container > article:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sh-hover) !important;
+        }
+        #loans-container > article.one-year-alert-card {
+            background: linear-gradient(160deg, rgba(255, 245, 245, 0.88) 0%, rgba(255, 255, 255, 0.86) 60%) !important;
+            border: 2px solid rgba(248, 113, 113, 0.72) !important;
+        }
+        .loan-sticky {
+            margin: calc(var(--s-3) * -1) calc(var(--s-3) * -1) var(--s-2) !important;
+            padding: var(--s-2) var(--s-3) !important;
+            background: rgba(255, 255, 255, 0.78) !important;
+            backdrop-filter: blur(16px) saturate(150%);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            border-radius: var(--r-card) var(--r-card) 0 0 !important;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+        }
+        .loan-sticky.is-settled {
+            background: rgba(241, 245, 249, 0.76) !important;
+        }
+        .card-acts .speak-btn {
+            width: 40px !important;
+            height: 40px !important;
+            background: rgba(236, 253, 245, 0.85) !important;
+            border: 1px solid rgba(167, 243, 208, 0.9) !important;
+            font-size: var(--t-body) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        /* 1. Loan Card Financial Hierarchy — Put Numbers First */
+        .loan-numbers {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--s-1);
+            margin-bottom: var(--s-2);
+        }
+        .loan-numbers .fin-total {
+            grid-column: span 2 / span 2;
+        }
+        .fin-chip {
+            padding: var(--s-2) !important;
+            border-radius: var(--r-chip) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.88) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 12px -4px rgba(15, 23, 42, 0.07);
+        }
+        .fin-chip.fin-total {
+            background: linear-gradient(135deg, rgba(254, 243, 199, 0.86) 0%, rgba(255, 251, 235, 0.88) 100%) !important;
+            border-color: rgba(251, 191, 36, 0.55) !important;
+        }
+        .fin-chip.fin-principal {
+            background: linear-gradient(145deg, rgba(239, 246, 255, 0.84) 0%, rgba(255, 255, 255, 0.72) 100%) !important;
+        }
+        .fin-chip.fin-interest {
+            background: linear-gradient(145deg, rgba(236, 253, 245, 0.86) 0%, rgba(255, 255, 255, 0.72) 100%) !important;
+        }
+        .fin-chip.fin-total .fin-chip-val {
+            font-size: var(--t-display) !important;
+            color: #78350f !important;
+        }
+        .fin-chip .fin-chip-val {
+            font-size: var(--t-title) !important;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        /* Empty State, Alert Banner & Search Banner — Glass Surfaces */
+        #empty-state {
+            background: var(--glass-bg) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: var(--r-card) !important;
+            padding: var(--s-5) var(--s-3) !important;
+            box-shadow: var(--sh-float) !important;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            margin-top: var(--s-2) !important;
+        }
+        #alert-banner-section > div {
+            background: linear-gradient(135deg, rgba(254, 242, 242, 0.82) 0%, rgba(255, 251, 235, 0.82) 100%) !important;
+            border: 1px solid rgba(248, 113, 113, 0.55) !important;
+            border-radius: var(--r-card) !important;
+            padding: var(--s-3) !important;
+            box-shadow: var(--sh-float);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+        #search-only-banner {
+            background: rgba(6, 78, 59, 0.88) !important;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: var(--r-chip) !important;
+            padding: var(--s-2) !important;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+
+        /* 4. Layered Glass Modals, Tools Drawer & Toast */
+        #tools-menu {
+            background: rgba(255, 255, 255, 0.86) !important;
+            backdrop-filter: blur(24px) saturate(165%) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+            border-left: 1px solid rgba(255, 255, 255, 0.88) !important;
+            box-shadow: var(--sh-modal) !important;
+            padding: var(--s-3) !important;
+        }
+        #tools-menu-overlay {
+            background: rgba(2, 44, 34, 0.36) !important;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        #loan-modal, #location-modal, #settle-modal, #quick-calc-modal,
+        #person-detail-modal, #photo-viewer-modal, #confirm-modal,
+        #statement-modal, #mobile-install-modal {
+            background: rgba(2, 44, 34, 0.42) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        #loan-modal > div, #location-modal > div, #settle-modal > div,
+        #quick-calc-modal > div, #person-detail-modal > div, #photo-viewer-modal > div,
+        #confirm-modal > div, #statement-modal > div, #mobile-install-modal > div {
+            background: rgba(255, 255, 255, 0.90) !important;
+            border: 1px solid rgba(255, 255, 255, 0.92) !important;
+            border-radius: var(--r-card) !important;
+            box-shadow: var(--sh-modal) !important;
+            backdrop-filter: blur(22px) saturate(155%);
+            -webkit-backdrop-filter: blur(22px) saturate(155%);
+        }
+        #toast-box {
+            background: rgba(6, 44, 34, 0.88) !important;
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+            border-radius: var(--r-chip) !important;
+            padding: var(--s-2) !important;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: var(--sh-modal) !important;
+        }
+
+        /* Floating Add Button — Sunlit Gold Ambient Halo */
+        #fab-add {
+            width: 56px !important;
+            height: 56px !important;
+            right: var(--s-3) !important;
+            bottom: var(--s-3) !important;
+            font-size: var(--t-title) !important;
+            background: linear-gradient(145deg, #fef08a 0%, #fbbf24 52%, #f59e0b 100%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.72) !important;
+            box-shadow:
+                0 6px 20px rgba(245, 158, 11, 0.45),
+                0 14px 32px -8px rgba(6, 78, 59, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        #fab-add:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow:
+                0 10px 28px rgba(245, 158, 11, 0.56),
+                0 18px 38px -8px rgba(6, 78, 59, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+        }
+
+        /* Footer — Soft Frosted Bar */
+        footer {
+            background: rgba(255, 255, 255, 0.62) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.85) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: var(--s-2) 0 !important;
+            margin-top: var(--s-4) !important;
+            font-size: var(--t-meta) !important;
+        }
+
+        /* Respect reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }
+
+        /* Keep Print Output Crisp & Ink-Friendly */
+        @media print {
+            body::before { display: none !important; }
+            body, html { background: #ffffff !important; }
+            .kpi-hero, .kpi-card, #loans-container > article {
+                backdrop-filter: none !important;
+                box-shadow: none !important;
+                background: #ffffff !important;
+            }
+        }
+
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -502,61 +1114,63 @@
                 <button type="button" onclick="clearAllSearches()" title="खोज हटाउनुहोस्" class="hd-x">✕</button>
             </div>
         </div>
-        <!-- Tools dropdown panel -->
-        <div id="tools-menu-overlay" onclick="closeToolsMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;"></div>
-        <div id="tools-menu" style="position:fixed;top:0;right:0;height:100%;width:290px;max-width:85vw;transform:translateX(100%);visibility:hidden;border-left:1px solid #e2e8f0;transition:transform .25s ease,visibility .25s;z-index:61;overflow-y:auto;" class="bg-white text-slate-800 shadow-2xl p-4 text-sm">
-            <div class="flex items-center justify-between mb-2">
-                <span class="font-extrabold text-emerald-900">🧰 औजार तथा ब्याकअप</span>
-                <button type="button" onclick="closeToolsMenu()" class="text-slate-500 hover:text-slate-800 font-bold px-2" aria-label="बन्द गर्नुहोस्">✕</button>
-            </div>
-            <div class="flex flex-col gap-2">
-                <button type="button" data-close onclick="openFinder()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition">
-                    <span>🔎 मान्छे खोज्नुहोस् (सिधै विवरण)</span>
-                </button>
-                <button type="button" data-close onclick="openQuickCalcModal()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>% छिटो ब्याज क्याल्कुलेटर</span>
-                </button>
-                <button type="button" data-close onclick="openVoiceSettings()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>🎙️ आवाज सेटिङ (नेपाली आवाज छान्नुहोस्)</span>
-                </button>
-                <button type="button" data-close onclick="matchLocationsFromNotes()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold px-3 py-2.5 rounded-lg transition">
-                    <span>📍 कैफियतबाट गाउँ/टोल मिलाउनुहोस्</span>
-                </button>
-                <button id="btn-connect-html-file" type="button" data-close onclick="connectHtmlFileForDirectSave()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="एकपटक यो HTML फाइल छान्नुहोस्, त्यसपछि हरेक परिवर्तन सिधै यही HTML फाइलमा सेभ हुनेछ">
-                    <span>💾 सिधै HTML फाइलमा सेभ जोड्नुहोस्</span>
-                </button>
-                <button type="button" data-close onclick="downloadUpdatedHtmlFile()" class="w-full text-left bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="हालसम्मका सबै परिवर्तन र फोटो सहितको नयाँ अद्यावधिक HTML फाइल डाउनलोड गर्नुहोस्">
-                    <span>📥 अद्यावधिक HTML डाउनलोड</span>
-                </button>
-                <span id="live-save-status" class="block bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-lg font-bold text-xs">
-                    ✓ ब्राउजरमा सुरक्षित
-                </span>
-                <button type="button" data-close onclick="openSettledList()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>✅ चुक्ता भएकाको विवरण (पैसा तिरिसकेका)</span>
-                </button>
-                <button type="button" data-close onclick="openRepeatList()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-slate-800 font-semibold px-3 py-2.5 rounded-lg transition">👥 धेरै पटक सापटी लिनेहरू</button>
-<button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>🔖 बुकमार्क गरिएका व्यक्तिहरू</span>
-                </button>
-                <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>☁️ Google Drive सिङ्क (आफैं सेभ)</span>
-                </button>
-                <button type="button" data-close onclick="exportDataJson()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>⬇️ ब्याकअप (फोटो सहित)</span>
-                </button>
-                <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition cursor-pointer block">
-                    <span>⬆️ ब्याकअप रिस्टोर</span>
-                    <input type="file" accept=".json" onchange="importDataJson(event); closeToolsMenu();" class="hidden">
-                </label>
-                <button type="button" data-close onclick="downloadAllDataPdf()" class="w-full text-left bg-red-700 hover:bg-red-800 text-white font-semibold px-3 py-2.5 rounded-lg transition shadow-2xs">
-                    <span>📄 हाल देखिएको सूची PDF</span>
-                </button>
-                <button type="button" data-close onclick="printLedger()" class="w-full text-left bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3 py-2.5 rounded-lg transition">
-                    <span>🖨️ प्रिन्ट खाता</span>
-                </button>
-            </div>
-        </div>
     </header>
+
+    <!-- Tools dropdown panel -->
+    <div id="tools-menu-overlay" class="no-print" onclick="closeToolsMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;"></div>
+    <div id="tools-menu" style="position:fixed;top:0;right:0;height:100%;width:290px;max-width:85vw;transform:translateX(100%);visibility:hidden;border-left:1px solid #e2e8f0;transition:transform .25s ease,visibility .25s;z-index:61;overflow-y:auto;" class="bg-white text-slate-800 shadow-2xl p-4 text-sm no-print">
+        <div class="flex items-center justify-between mb-2">
+            <span class="font-extrabold text-emerald-900">🧰 औजार तथा ब्याकअप</span>
+            <button type="button" onclick="closeToolsMenu()" class="text-slate-500 hover:text-slate-800 font-bold px-2" aria-label="बन्द गर्नुहोस्">✕</button>
+        </div>
+        <div class="flex flex-col gap-2">
+            <button type="button" data-close onclick="openFinder()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition">
+                <span>🔎 मान्छे खोज्नुहोस् (सिधै विवरण)</span>
+            </button>
+            <button type="button" data-close onclick="openQuickCalcModal()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>% छिटो ब्याज क्याल्कुलेटर</span>
+            </button>
+            <button type="button" data-close onclick="openVoiceSettings()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>🎙️ आवाज सेटिङ (नेपाली आवाज छान्नुहोस्)</span>
+            </button>
+            <button type="button" data-close onclick="matchLocationsFromNotes()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold px-3 py-2.5 rounded-lg transition">
+                <span>📍 कैफियतबाट गाउँ/टोल मिलाउनुहोस्</span>
+            </button>
+            <button id="btn-connect-html-file" type="button" data-close onclick="connectHtmlFileForDirectSave()" class="w-full text-left bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="एकपटक यो HTML फाइल छान्नुहोस्, त्यसपछि हरेक परिवर्तन सिधै यही HTML फाइलमा सेभ हुनेछ">
+                <span>💾 सिधै HTML फाइलमा सेभ जोड्नुहोस्</span>
+            </button>
+            <button type="button" data-close onclick="downloadUpdatedHtmlFile()" class="w-full text-left bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-2.5 rounded-lg transition shadow-2xs" title="हालसम्मका सबै परिवर्तन र फोटो सहितको नयाँ अद्यावधिक HTML फाइल डाउनलोड गर्नुहोस्">
+                <span>📥 अद्यावधिक HTML डाउनलोड</span>
+            </button>
+            <span id="live-save-status" class="block bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-2 rounded-lg font-bold text-xs">
+                ✓ ब्राउजरमा सुरक्षित
+            </span>
+            <button type="button" data-close onclick="openSettledList()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>✅ चुक्ता भएकाको विवरण (पैसा तिरिसकेका)</span>
+            </button>
+            <button type="button" data-close onclick="openRepeatList()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-slate-800 font-semibold px-3 py-2.5 rounded-lg transition">👥 धेरै पटक सापटी लिनेहरू</button>
+<button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>🔖 बुकमार्क गरिएका व्यक्तिहरू</span>
+            </button>
+            <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>☁️ Google Drive सिङ्क (आफैं सेभ)</span>
+            </button>
+            <button type="button" data-close onclick="exportDataJson()" class="w-full text-left bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>⬇️ ब्याकअप (फोटो सहित)</span>
+            </button>
+            <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg transition cursor-pointer block">
+                <span>⬆️ ब्याकअप रिस्टोर</span>
+                <input type="file" accept=".json" onchange="importDataJson(event); closeToolsMenu();" class="hidden">
+            </label>
+            <button type="button" data-close onclick="downloadAllDataPdf()" class="w-full text-left bg-red-700 hover:bg-red-800 text-white font-semibold px-3 py-2.5 rounded-lg transition shadow-2xs">
+                <span>📄 हाल देखिएको सूची PDF</span>
+            </button>
+            <button type="button" data-close onclick="printLedger()" class="w-full text-left bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3 py-2.5 rounded-lg transition">
+                <span>🖨️ प्रिन्ट खाता</span>
+            </button>
+        </div>
+    </div>
+
 
     <!-- Floating add button -->
     <button id="fab-add" type="button" class="no-print" onclick="openLoanModal()" title="नयाँ सापटी थप्नुहोस्" aria-label="नयाँ सापटी थप्नुहोस्">➕</button>
@@ -575,60 +1189,62 @@
             </button>
         </div>
 
-        <!-- Summary Dashboard Cards -->
-        <section id="dashboard-summary-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <!-- Total Principal -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-500">कुल लगानी (साँवा रकम)</span>
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">रु</div>
+        <!-- Summary Dashboard Cards (Visual Hierarchy: Hero Receivable First) -->
+        <section id="dashboard-summary-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- HERO: Grand Total Receivable -->
+            <div class="kpi-hero">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="kpi-label">कुल उठ्नुपर्ने (साँवा + ब्याज)</span>
+                        <div class="kpi-icon flex items-center justify-center font-bold shrink-0">💰</div>
+                    </div>
+                    <div id="stat-grand-total" class="text-2xl font-extrabold tabular-nums">रु. ०</div>
+                    <div id="stat-grand-total-words" class="text-xs font-semibold">शून्य रुपैयाँ मात्र</div>
                 </div>
-                <div id="stat-total-principal" class="text-2xl font-extrabold text-slate-900">रु. ०</div>
-                <div id="stat-total-principal-words" class="text-[11px] text-blue-800 font-semibold mt-0.5">शून्य रुपैयाँ मात्र</div>
+                <div id="stat-settled-count" class="kpi-foot font-semibold">चुक्ता भइसकेका खाता: ०</div>
+            </div>
+
+            <!-- Total Principal -->
+            <div class="kpi-card">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-600">कुल लगानी (साँवा रकम)</span>
+                    <div class="kpi-icon bg-blue-50 text-blue-700 flex items-center justify-center font-bold shrink-0">रु</div>
+                </div>
+                <div id="stat-total-principal" class="kpi-val text-slate-900 tabular-nums">रु. ०</div>
+                <div id="stat-total-principal-words" class="text-xs text-blue-800 font-semibold mt-1">शून्य रुपैयाँ मात्र</div>
                 <div id="stat-active-borrowers" class="text-xs text-slate-500 mt-1">सक्रिय ऋणी: ० जना</div>
             </div>
 
-            <!-- Filtered Period Principal Given (छानिएको वर्ष/महिनाको साँवा) -->
-            <div onclick="filterByThisYear()" title="यो वर्ष दिएको सापटी मात्र हेर्न थिच्नुहोस्" class="bg-white rounded-2xl p-5 border border-indigo-200/90 shadow-sm hover:shadow-md hover:border-indigo-400 transition cursor-pointer">
-                <div class="flex items-center justify-between mb-2">
-                    <span id="stat-period-title" class="text-xs font-semibold text-indigo-800">यो वर्षको साँवा दिएको</span>
-                    <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">📆</div>
-                </div>
-                <div id="stat-this-year-principal" class="text-2xl font-extrabold text-indigo-700">रु. ०</div>
-                <div id="stat-this-year-words" class="text-[11px] text-indigo-800 font-semibold mt-0.5">शून्य रुपैयाँ मात्र</div>
-                <div id="stat-this-year-sub" class="text-xs text-slate-500 mt-1">चालु वर्ष (वि.सं.): ० जना</div>
-            </div>
-
             <!-- Total Accrued Interest -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-500">पाकेको कुल ब्याज (आजसम्म)</span>
-                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">📈</div>
+            <div class="kpi-card">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-600">पाकेको कुल ब्याज (आजसम्म)</span>
+                    <div class="kpi-icon bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">📈</div>
                 </div>
-                <div id="stat-total-interest" class="text-2xl font-extrabold text-emerald-700">रु. ०</div>
-                <div id="stat-total-interest-words" class="text-[11px] text-emerald-800 font-semibold mt-0.5">शून्य रुपैयाँ मात्र</div>
+                <div id="stat-total-interest" class="kpi-val text-emerald-800 tabular-nums">रु. ०</div>
+                <div id="stat-total-interest-words" class="text-xs text-emerald-800 font-semibold mt-1">शून्य रुपैयाँ मात्र</div>
                 <div class="text-xs text-slate-500 mt-1">वि.सं. पात्रो अनुसार गणना गरिएको</div>
             </div>
 
-            <!-- Grand Total Receivable -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-500">कुल उठ्नुपर्ने (साँवा + ब्याज)</span>
-                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">💰</div>
+            <!-- Filtered Period Principal Given (छानिएको वर्ष/महिनाको साँवा) -->
+            <div onclick="filterByThisYear()" title="यो वर्ष दिएको सापटी मात्र हेर्न थिच्नुहोस्" class="kpi-card cursor-pointer">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="stat-period-title" class="text-xs font-semibold text-indigo-800">यो वर्षको साँवा दिएको</span>
+                    <div class="kpi-icon bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">📆</div>
                 </div>
-                <div id="stat-grand-total" class="text-2xl font-extrabold text-amber-700">रु. ०</div>
-                <div id="stat-grand-total-words" class="text-[11px] text-amber-800 font-semibold mt-0.5">शून्य रुपैयाँ मात्र</div>
-                <div id="stat-settled-count" class="text-xs text-slate-500 mt-1">चुक्ता भइसकेका खाता: ०</div>
+                <div id="stat-this-year-principal" class="kpi-val text-indigo-800 tabular-nums">रु. ०</div>
+                <div id="stat-this-year-words" class="text-xs text-indigo-800 font-semibold mt-1">शून्य रुपैयाँ मात्र</div>
+                <div id="stat-this-year-sub" class="text-xs text-slate-500 mt-1">चालु वर्ष (वि.सं.): ० जना</div>
             </div>
 
             <!-- 1-Year Overdue Count -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-500">१ वर्ष नाघेका खाताहरू</span>
-                    <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">⏳</div>
+            <div onclick="filterByMaturity('overdue')" title="१ वर्ष नाघेका खाताहरू हेर्न थिच्नुहोस्" class="kpi-card kpi-alert cursor-pointer">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-red-800">१ वर्ष नाघेका खाताहरू</span>
+                    <div class="kpi-icon bg-red-50 text-red-700 flex items-center justify-center shrink-0">⏳</div>
                 </div>
-                <div id="stat-overdue-count" class="text-2xl font-extrabold text-red-600">० जना</div>
-                <div class="text-xs text-slate-500 mt-1">१२ महिना पूरा भएका सापटी</div>
+                <div id="stat-overdue-count" class="kpi-val text-red-700 tabular-nums">० जना</div>
+                <div class="text-xs text-red-700 font-semibold mt-1">१२ महिना पूरा भएका सापटी</div>
             </div>
         </section>
 
@@ -3838,42 +4454,44 @@ async function saveAppStateAsync() {
                             </div>
                         </div>
 
-                        <!-- Financial Breakdown Grid (With अक्षरमा रकम) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
-                            <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-2.5">
-                                <div class="text-[11px] text-blue-800 font-semibold">साँवा रकम</div>
-                                <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${formatNepaliCurrency(loan.principal)}</div>
-                                <div class="text-[10px] text-blue-900 font-bold mt-0.5">(${formatAmountInWords(loan.principal)})</div>
-                                <div class="text-[10px] text-slate-500 mt-0.5">${rateText}</div>
+                        <!-- Financial Breakdown Grid (Hierarchy: Total Payable First, Layered Glass) -->
+                        <div class="loan-numbers">
+                            <div class="fin-chip fin-total">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs text-amber-900 font-bold">जम्मा तिर्नुपर्ने रकम</span>
+                                    <span class="text-xs text-amber-800 font-semibold">साँवा + ब्याज</span>
+                                </div>
+                                <div class="fin-chip-val font-extrabold">
+                                    ${isSettled ? 'चुक्ता' : formatNepaliCurrency(calc.totalPayable)}
+                                </div>
+                                <div class="text-xs text-amber-950 font-semibold mt-1">(${isSettled ? 'सम्पूर्ण चुक्ता' : formatAmountInWords(calc.totalPayable)})</div>
                             </div>
-                            <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-2.5">
-                                <div class="text-[11px] text-emerald-800 font-semibold">पाकेको ब्याज</div>
-                                <div class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">
+                            <div class="fin-chip fin-principal">
+                                <div class="text-xs text-blue-800 font-bold">साँवा रकम</div>
+                                <div class="fin-chip-val text-slate-900">${formatNepaliCurrency(loan.principal)}</div>
+                                <div class="text-xs text-blue-900 font-semibold mt-1">(${formatAmountInWords(loan.principal)})</div>
+                                <div class="text-xs text-slate-500 mt-1">${rateText}</div>
+                            </div>
+                            <div class="fin-chip fin-interest">
+                                <div class="text-xs text-emerald-800 font-bold">पाकेको ब्याज</div>
+                                <div class="fin-chip-val text-emerald-800">
                                     ${isSettled ? 'रु. ०' : formatNepaliCurrency(calc.interest)}
                                 </div>
-                                <div class="text-[10px] text-emerald-900 font-bold mt-0.5">(${isSettled ? 'शून्य रुपैयाँ मात्र' : formatAmountInWords(calc.interest)})</div>
-                                ${isSettled ? '' : `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #6ee7b7;font-size:12px;font-weight:700;color:#065f46">
-                                    <div>मासिक ब्याज: ${formatNepaliCurrency(calc.monthlyInterestAmount)}</div>
-                                    <div>वार्षिक ब्याज: ${formatNepaliCurrency(calc.annualInterestAmount)}</div>
+                                <div class="text-xs text-emerald-900 font-semibold mt-1">(${isSettled ? 'शून्य रुपैयाँ मात्र' : formatAmountInWords(calc.interest)})</div>
+                                ${isSettled ? '' : `<div class="mt-2 pt-2 border-t border-emerald-200 text-xs font-semibold text-emerald-900">
+                                    <div>मासिक: ${formatNepaliCurrency(calc.monthlyInterestAmount)}</div>
+                                    <div>वार्षिक: ${formatNepaliCurrency(calc.annualInterestAmount)}</div>
                                 </div>`}
                                 ${!isSettled && calc.extraInterestPaid > 0 ? `
-                                    <div class="text-[10px] text-amber-700 font-semibold mt-0.5">
-                                        (तिरेको ब्याज ${formatNepaliCurrency(calc.extraInterestPaid)} घटाइएको)
+                                    <div class="text-xs text-amber-800 font-semibold mt-1">
+                                        (तिरेको ${formatNepaliCurrency(calc.extraInterestPaid)} घटाइएको)
                                     </div>
                                 ` : ''}
                                 ${!isSettled && calc.paidYearsCount > 0 ? `
-                                    <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                                    <div class="text-xs text-emerald-800 font-semibold mt-1">
                                         (${toNepaliDigits(calc.paidYearsCount)} वर्षको ${formatNepaliCurrency(calc.paidYearsDeduction)} घटाइएको)
                                     </div>
                                 ` : ''}
-                            </div>
-                            <div class="bg-amber-50/80 border border-amber-200/70 rounded-xl p-2.5">
-                                <div class="text-[11px] text-amber-900 font-semibold">जम्मा रकम</div>
-                                <div class="text-sm sm:text-base font-extrabold text-amber-800 mt-0.5">
-                                    ${isSettled ? 'चुक्ता' : formatNepaliCurrency(calc.totalPayable)}
-                                </div>
-                                <div class="text-[10px] text-amber-950 font-bold mt-0.5">(${isSettled ? 'सम्पूर्ण चुक्ता' : formatAmountInWords(calc.totalPayable)})</div>
-                                <div class="text-[10px] text-slate-500 mt-0.5">साँवा + ब्याज</div>
                             </div>
                         </div>
 
