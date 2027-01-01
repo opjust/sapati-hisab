@@ -755,7 +755,7 @@
             font-size: var(--t-title) !important;
             backdrop-filter: blur(8px);
         }
-        .kpi-hero #stat-grand-total {
+        .kpi-hero #stat-total-principal {
             color: #ffffff !important;
             font-size: var(--t-display) !important;
             font-weight: 800;
@@ -763,11 +763,11 @@
             text-shadow: 0 2px 12px rgba(2, 44, 34, 0.25);
         }
         @media (min-width: 1024px) {
-            .kpi-hero #stat-grand-total {
+            .kpi-hero #stat-total-principal {
                 font-size: 2rem !important;
             }
         }
-        .kpi-hero #stat-grand-total-words {
+        .kpi-hero #stat-total-principal-words {
             color: #fde68a !important;
             font-size: var(--t-meta) !important;
             margin-top: var(--s-1) !important;
@@ -1191,28 +1191,17 @@
 
         <!-- Summary Dashboard Cards (Visual Hierarchy: Hero Receivable First) -->
         <section id="dashboard-summary-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <!-- HERO: Grand Total Receivable -->
+            <!-- HERO: Total Principal -->
             <div class="kpi-hero">
                 <div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="kpi-label">कुल उठ्नुपर्ने (साँवा + ब्याज)</span>
-                        <div class="kpi-icon flex items-center justify-center font-bold shrink-0">💰</div>
+                        <span class="kpi-label">कुल लगानी (साँवा रकम)</span>
+                        <div class="kpi-icon flex items-center justify-center font-bold shrink-0">रु</div>
                     </div>
-                    <div id="stat-grand-total" class="text-2xl font-extrabold tabular-nums">रु. ०</div>
-                    <div id="stat-grand-total-words" class="text-xs font-semibold">शून्य रुपैयाँ मात्र</div>
+                    <div id="stat-total-principal" class="text-2xl font-extrabold tabular-nums">रु. ०</div>
+                    <div id="stat-total-principal-words" class="text-xs font-semibold">शून्य रुपैयाँ मात्र</div>
                 </div>
-                <div id="stat-settled-count" class="kpi-foot font-semibold">चुक्ता भइसकेका खाता: ०</div>
-            </div>
-
-            <!-- Total Principal -->
-            <div class="kpi-card">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-slate-600">कुल लगानी (साँवा रकम)</span>
-                    <div class="kpi-icon bg-blue-50 text-blue-700 flex items-center justify-center font-bold shrink-0">रु</div>
-                </div>
-                <div id="stat-total-principal" class="kpi-val text-slate-900 tabular-nums">रु. ०</div>
-                <div id="stat-total-principal-words" class="text-xs text-blue-800 font-semibold mt-1">शून्य रुपैयाँ मात्र</div>
-                <div id="stat-active-borrowers" class="text-xs text-slate-500 mt-1">सक्रिय ऋणी: ० जना</div>
+                <div id="stat-active-borrowers" class="kpi-foot font-semibold">सक्रिय ऋणी: ० जना</div>
             </div>
 
             <!-- Total Accrued Interest -->
@@ -1235,6 +1224,17 @@
                 <div id="stat-this-year-principal" class="kpi-val text-indigo-800 tabular-nums">रु. ०</div>
                 <div id="stat-this-year-words" class="text-xs text-indigo-800 font-semibold mt-1">शून्य रुपैयाँ मात्र</div>
                 <div id="stat-this-year-sub" class="text-xs text-slate-500 mt-1">चालु वर्ष (वि.सं.): ० जना</div>
+            </div>
+
+            <!-- Grand Total Receivable -->
+            <div class="kpi-card">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-600">कुल उठ्नुपर्ने (साँवा + ब्याज)</span>
+                    <div class="kpi-icon bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">💰</div>
+                </div>
+                <div id="stat-grand-total" class="kpi-val text-slate-900 tabular-nums">रु. ०</div>
+                <div id="stat-grand-total-words" class="text-xs text-emerald-800 font-semibold mt-1">शून्य रुपैयाँ मात्र</div>
+                <div id="stat-settled-count" class="text-xs text-slate-500 mt-1">चुक्ता भइसकेका खाता: ०</div>
             </div>
 
             <!-- 1-Year Overdue Count -->
