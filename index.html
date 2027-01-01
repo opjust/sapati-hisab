@@ -4456,23 +4456,13 @@ async function saveAppStateAsync() {
 
                         <!-- Financial Breakdown Grid (Hierarchy: Total Payable First, Layered Glass) -->
                         <div class="loan-numbers">
-                            <div class="fin-chip fin-total">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs text-amber-900 font-bold">जम्मा तिर्नुपर्ने रकम</span>
-                                    <span class="text-xs text-amber-800 font-semibold">साँवा + ब्याज</span>
-                                </div>
-                                <div class="fin-chip-val font-extrabold">
-                                    ${isSettled ? 'चुक्ता' : formatNepaliCurrency(calc.totalPayable)}
-                                </div>
-                                <div class="text-xs text-amber-950 font-semibold mt-1">(${isSettled ? 'सम्पूर्ण चुक्ता' : formatAmountInWords(calc.totalPayable)})</div>
-                            </div>
                             <div class="fin-chip fin-principal">
                                 <div class="text-xs text-blue-800 font-bold">साँवा रकम</div>
                                 <div class="fin-chip-val text-slate-900">${formatNepaliCurrency(loan.principal)}</div>
                                 <div class="text-xs text-blue-900 font-semibold mt-1">(${formatAmountInWords(loan.principal)})</div>
                                 <div class="text-xs text-slate-500 mt-1">${rateText}</div>
                             </div>
-                            <div class="fin-chip fin-interest">
+                        <div class="fin-chip fin-interest">
                                 <div class="text-xs text-emerald-800 font-bold">पाकेको ब्याज</div>
                                 <div class="fin-chip-val text-emerald-800">
                                     ${isSettled ? 'रु. ०' : formatNepaliCurrency(calc.interest)}
@@ -4492,6 +4482,16 @@ async function saveAppStateAsync() {
                                         (${toNepaliDigits(calc.paidYearsCount)} वर्षको ${formatNepaliCurrency(calc.paidYearsDeduction)} घटाइएको)
                                     </div>
                                 ` : ''}
+                            </div>
+                        <div class="fin-chip fin-total">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs text-amber-900 font-bold">जम्मा तिर्नुपर्ने रकम</span>
+                                    <span class="text-xs text-amber-800 font-semibold">साँवा + ब्याज</span>
+                                </div>
+                                <div class="fin-chip-val font-extrabold">
+                                    ${isSettled ? 'चुक्ता' : formatNepaliCurrency(calc.totalPayable)}
+                                </div>
+                                <div class="text-xs text-amber-950 font-semibold mt-1">(${isSettled ? 'सम्पूर्ण चुक्ता' : formatAmountInWords(calc.totalPayable)})</div>
                             </div>
                         </div>
 
@@ -5638,13 +5638,13 @@ function matchTextRaw(n) {
             const row = (a, b) => '<tr><td style="border:1px solid #e2e8f0;padding:6px 8px;background:#f8fafc;width:34%;font-size:12px;">' + a + '</td><td style="border:1px solid #e2e8f0;padding:6px 8px;font-size:13px;">' + b + '</td></tr>';
             let html = '<div style="' + box + 'border:2px solid #064e3b;">' +
                 '<div style="font-size:20px;font-weight:800;">' + escapeHtml(key) + '</div>' +
+                '<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;"><div style="font-size:12px;font-weight:700;color:#1e40af;">सक्रिय साँवा रकम</div><div style="font-size:28px;font-weight:800;">' + formatNepaliCurrency(sumP) + '</div><div style="font-size:11px;">(' + formatAmountInWords(sumP) + ')</div></div>' +
                 '<table style="width:100%;border-collapse:collapse;margin-top:8px;">' +
                 row('रकम दिने (साहु)', '<strong>' + LENDER_NAME + '</strong>') +
                 (fathers.length ? row('बुबा / पति', escapeHtml(fathers.join(', '))) : '') +
                 row('ठेगाना', addrs.map(a => escapeHtml(a)).join('<br>') || '—') +
                 row('फोन', phones.length ? phones.map(x => escapeHtml(toNepaliDigits(x))).join(', ') : 'उल्लेख नभएको') +
                 row('जम्मा खाता', toNepaliDigits(recs.length) + ' (सक्रिय ' + toNepaliDigits(active) + ', चुक्ता ' + toNepaliDigits(settled) + ')') +
-                row('सक्रिय साँवा', '<strong>' + formatNepaliCurrency(sumP) + '</strong>') +
                 row('सक्रिय ब्याज', '<strong>' + formatNepaliCurrency(sumI) + '</strong>') +
                 row('कुल बुझाउनुपर्ने', '<strong style="color:#b45309;font-size:15px;">' + formatNepaliCurrency(sumT) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(sumT) + ')</span>') +
                 '</table></div>';
@@ -5662,19 +5662,19 @@ function matchTextRaw(n) {
                     '<div style="font-weight:800;font-size:14px;">खाता ' + toNepaliDigits(i + 1) + ' / ' + toNepaliDigits(recs.length) + '</div>' +
                     '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:' + (isS ? '#e2e8f0' : '#fef3c7') + ';">' + (isS ? '✓ चुक्ता' : 'सक्रिय') + '</span></div>' +
                     '<table style="width:100%;border-collapse:collapse;">' +
+                    row('साँवा रकम', '<strong>' + formatNepaliCurrency(l.principal) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(l.principal) + ')</span>') +
                     (l.fatherName ? row('बुबा / पति', escapeHtml(l.fatherName) + 'को ' + escapeHtml(l.fatherRelation || 'छोरा')) : '') +
                     row('ठेगाना', '📍 ' + escapeHtml(l.locationLabel || '')) +
                     row('दिएको मिति', formatBsDate(l.loanDateBs) + ' वि.सं.') +
                     row('बितेको अवधि', '<strong>' + dur + '</strong>') +
-                    row('साँवा रकम', '<strong>' + formatNepaliCurrency(l.principal) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(l.principal) + ')</span>') +
                     row('ब्याज दर', rateText) +
                     (isS ? '' : row('मासिक ब्याज', '<strong>' + formatNepaliCurrency(c.monthlyInterestAmount) + '</strong>') +
                     row('वार्षिक ब्याज', '<strong>' + formatNepaliCurrency(c.annualInterestAmount) + '</strong>')) +
                     row('पाकेको ब्याज', isS ? 'रु. ०' : formatNepaliCurrency(c.interest) + '<br><span style="font-size:11px;">(' + formatAmountInWords(c.interest) + ')</span>') +
-                    row('जम्मा रकम', isS ? 'चुक्ता' : '<strong>' + formatNepaliCurrency(c.totalPayable) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(c.totalPayable) + ')</span>') +
                     row('ब्याज बुझाएका वर्ष', yrs(paid)) +
                     row('ब्याज बाँकी वर्ष', yrs(unpaid)) +
                     (l.notes ? row('कैफियत', escapeHtml(l.notes)) : '') +
+                    row('जम्मा रकम', isS ? 'चुक्ता' : '<strong>' + formatNepaliCurrency(c.totalPayable) + '</strong><br><span style="font-size:11px;">(' + formatAmountInWords(c.totalPayable) + ')</span>') +
                     '</table>';
                 if (getVisibleHistory(l).length) {
                     html += '<div style="margin-top:8px;font-size:12px;font-weight:700;">कारोबार इतिहास:</div><ol style="margin:4px 0 0 18px;font-size:12px;">' +
