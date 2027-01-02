@@ -1151,6 +1151,8 @@ html body #loans-container>article.bm-card{border:3px solid #7c3aed!important}
             <button type="button" data-close onclick="openSettledList()" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-lg transition">
                 <span>✅ चुक्ता भएकाको विवरण (पैसा तिरिसकेका)</span>
             </button>
+            <div class="grid grid-cols-2 gap-2"><button type="button" data-close data-order="new" onclick="setDateOrder('new')" class="text-slate-800 bg-slate-50 border border-slate-200 font-semibold px-2 py-2.5 rounded-lg">📅 नयाँ → पुरानो</button><button type="button" data-close data-order="old" onclick="setDateOrder('old')" class="text-slate-800 bg-slate-50 border border-slate-200 font-semibold px-2 py-2.5 rounded-lg">📅 पुरानो → नयाँ</button></div>
+            <style>html body button[data-order].on{background:#2563eb!important;color:#fff!important}</style>
             <button type="button" data-close onclick="openRepeatList()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-slate-800 font-semibold px-3 py-2.5 rounded-lg transition">👥 धेरै पटक सापटी लिनेहरू</button>
 <button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
                 <span>🔖 बुकमार्क गरिएका व्यक्तिहरू (<span class="bm-count">०</span> जना)</span>
@@ -4246,14 +4248,18 @@ async function saveAppStateAsync() {
                 if (searchOnlyBanner) searchOnlyBanner.classList.add('hidden');
             }
 
-            // Sort: Active first, then newest date to oldest date
+            // Sort: Active first, then by date in the chosen order
+            let order = 'new';
+            try { order = localStorage.getItem('dateOrder') || 'new'; } catch (e) {}
+            const dir = order === 'old' ? -1 : 1;
+            document.querySelectorAll('[data-order]').forEach(el => el.classList.toggle('on', el.dataset.order === order));
             filtered.sort((a, b) => {
                 if (a.loan.status !== b.loan.status) return a.loan.status === 'active' ? -1 : 1;
                 const da = a.loan.loanDateBs || { year: 0, month: 0, day: 0 };
                 const db = b.loan.loanDateBs || { year: 0, month: 0, day: 0 };
-                if (da.year !== db.year) return db.year - da.year;
-                if (da.month !== db.month) return db.month - da.month;
-                return db.day - da.day;
+                if (da.year !== db.year) return (db.year - da.year) * dir;
+                if (da.month !== db.month) return (db.month - da.month) * dir;
+                return (db.day - da.day) * dir;
             });
 
             lastFilteredLoans = filtered.map(f => f.loan);
@@ -5731,6 +5737,10 @@ function samePersonLoans(loan) {
             if (currentPersonLoanId) updatePersonBookmarkBtn(loans.find(l => l.id === currentPersonLoanId) || loan);
             showToast(on ? '🔖 ' + loan.borrowerName + ' लाई बुकमार्क गरियो।' : 'बुकमार्क हटाइयो।');
             await saveAppStateAsync();
+        }
+        function setDateOrder(v) {
+            try { localStorage.setItem('dateOrder', v); } catch (e) {}
+            renderDashboard();
         }
         function updateBookmarkCount() {
             const n = new Set(loans.filter(l => l.bookmarked).map(personKey)).size;
