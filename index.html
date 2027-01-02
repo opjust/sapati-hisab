@@ -470,8 +470,8 @@
 #loans-container>article[data-shell]{content-visibility:auto}
 .speak-btn.bm-on{background:#f59e0b;border-color:#b45309}
 #loans-container .card-acts button.speak-btn.bm-on{background:#2563eb!important;border:2px solid #1e3a8a!important;box-shadow:0 0 0 3px #93c5fd!important}
-#loans-container>article.bm-card,#loans-container>article.bm-card .loan-sticky{background:#fef3c7!important}
-#loans-container>article.bm-card{border:2px solid #f59e0b!important}
+#loans-container>article.bm-card,#loans-container>article.bm-card .loan-sticky{background:#ede9fe!important}
+#loans-container>article.bm-card{border:2px solid #7c3aed!important}
 #person-bookmark-btn.bm-on{background:#f59e0b;border-color:#b45309;color:#000}
 .speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
 
@@ -1153,7 +1153,7 @@
             </button>
             <button type="button" data-close onclick="openRepeatList()" class="w-full text-left bg-teal-50 hover:bg-teal-100 text-slate-800 font-semibold px-3 py-2.5 rounded-lg transition">👥 धेरै पटक सापटी लिनेहरू</button>
 <button type="button" data-close onclick="openBookmarkList()" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2.5 rounded-lg transition">
-                <span>🔖 बुकमार्क गरिएका व्यक्तिहरू</span>
+                <span>🔖 बुकमार्क गरिएका व्यक्तिहरू (<span class="bm-count">०</span> जना)</span>
             </button>
             <button type="button" data-close onclick="openDriveSettings()" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-semibold px-3 py-2.5 rounded-lg transition">
                 <span>☁️ Google Drive सिङ्क (आफैं सेभ)</span>
@@ -4257,6 +4257,7 @@ async function saveAppStateAsync() {
             });
 
             lastFilteredLoans = filtered.map(f => f.loan);
+            updateBookmarkCount();
 
             // Filtered Strip Totals
             const filteredPrincipalSum = filtered.reduce((acc, item) => acc + (Number(item.loan.principal) || 0), 0);
@@ -5731,16 +5732,22 @@ function samePersonLoans(loan) {
             showToast(on ? '🔖 ' + loan.borrowerName + ' लाई बुकमार्क गरियो।' : 'बुकमार्क हटाइयो।');
             await saveAppStateAsync();
         }
+        function updateBookmarkCount() {
+            const n = new Set(loans.filter(l => l.bookmarked).map(personKey)).size;
+            document.querySelectorAll('.bm-count').forEach(el => { el.textContent = toNepaliDigits(n); });
+        }
         function openBookmarkList() {
             const box = document.createElement('div');
             box.className = 'no-print';
             box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45;display:flex;align-items:center;justify-content:center;padding:12px';
             box.innerHTML = '<div style="background:#f8fafc;color:#0f172a;border-radius:16px;max-width:560px;width:100%;display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden">'
-                + '<div style="background:#064e3b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><b>🔖 बुकमार्क गरिएका व्यक्तिहरू</b><button type="button" class="bm-x" aria-label="बन्द गर्नुहोस्">✕</button></div>'
+                + '<div style="background:#064e3b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><b>🔖 बुकमार्क गरिएका व्यक्तिहरू (<span class="bm-count">०</span> जना)</b><button type="button" class="bm-x" aria-label="बन्द गर्नुहोस्">✕</button></div>'
                 + '<div style="padding:10px 12px"><input class="bm-q" type="search" placeholder="नाम, फोन वा गाउँ खोज्नुहोस्..." style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px"></div>'
                 + '<div class="bm-list" style="padding:0 12px 12px;overflow-y:auto;min-height:0"></div></div>';
             const q = box.querySelector('.bm-q'), out = box.querySelector('.bm-list');
             function render() {
+                updateBookmarkCount();
+                box.querySelectorAll('.bm-count').forEach(el => { el.textContent = toNepaliDigits(new Set(loans.filter(l => l.bookmarked).map(personKey)).size); });
                 const term = searchText(q.value);
                 const seen = new Set();
                 const list = loans.filter(l => {
