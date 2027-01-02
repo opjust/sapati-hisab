@@ -469,6 +469,9 @@
 #person-detail-name[data-goto]{text-decoration:underline}
 #loans-container>article[data-shell]{content-visibility:auto}
 .speak-btn.bm-on{background:#f59e0b;border-color:#b45309}
+#loans-container .card-acts button.speak-btn.bm-on{background:#2563eb!important;border:2px solid #1e3a8a!important;box-shadow:0 0 0 3px #93c5fd!important}
+#loans-container>article.bm-card,#loans-container>article.bm-card .loan-sticky{background:#fef3c7!important}
+#loans-container>article.bm-card{border:2px solid #f59e0b!important}
 #person-bookmark-btn.bm-on{background:#f59e0b;border-color:#b45309;color:#000}
 .speak-btn.speaking{background:#fde68a;border-color:#f59e0b}
 
@@ -4243,14 +4246,14 @@ async function saveAppStateAsync() {
                 if (searchOnlyBanner) searchOnlyBanner.classList.add('hidden');
             }
 
-            // Sort: Active first, then oldest date to newest date
+            // Sort: Active first, then newest date to oldest date
             filtered.sort((a, b) => {
                 if (a.loan.status !== b.loan.status) return a.loan.status === 'active' ? -1 : 1;
                 const da = a.loan.loanDateBs || { year: 0, month: 0, day: 0 };
                 const db = b.loan.loanDateBs || { year: 0, month: 0, day: 0 };
-                if (da.year !== db.year) return da.year - db.year;
-                if (da.month !== db.month) return da.month - db.month;
-                return da.day - db.day;
+                if (da.year !== db.year) return db.year - da.year;
+                if (da.month !== db.month) return db.month - da.month;
+                return db.day - da.day;
             });
 
             lastFilteredLoans = filtered.map(f => f.loan);
@@ -4307,7 +4310,7 @@ async function saveAppStateAsync() {
         let cardWatcher = null, drawCache = null;
         function shellHtml(loan) {
             const h = cardHeights.get(loan.id) || 1400;
-            return `<article data-loan-id="${loan.id}" data-shell="1" class="rounded-2xl p-5 border border-slate-200 bg-white" style="min-height:${h}px"><h3 class="text-base font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3><div class="text-xs text-slate-600">साँवा ${formatNepaliCurrency(loan.principal)}</div></article>`;
+            return `<article data-loan-id="${loan.id}" data-shell="1" class="rounded-2xl p-5 border border-slate-200 bg-white ${isBookmarked(loan) ? 'bm-card' : ''}" style="min-height:${h}px"><h3 class="text-base font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3><div class="text-xs text-slate-600">साँवा ${formatNepaliCurrency(loan.principal)}</div></article>`;
         }
         function fillCards(list) {
             if (!list.length) return;
@@ -4392,7 +4395,7 @@ async function saveAppStateAsync() {
             ` : '';
 
             return `
-                <article data-loan-id="${loan.id}" class="rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${cardBorderClass}">
+                <article data-loan-id="${loan.id}" class="rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${cardBorderClass} ${isBookmarked(loan) ? 'bm-card' : ''}">
                     <div class="loan-sticky ${isSettled ? 'is-settled' : ''}">
                                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(loan.borrowerName)}</h3>
                                     <span class="card-acts no-print">
